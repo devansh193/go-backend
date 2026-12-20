@@ -133,7 +133,7 @@ func (s *CatalogService) ImportProducts(ctx context.Context, r io.Reader) (*Impo
 			p.CountryOfOrigin = get(row, "country_of_origin")
 			p.IsReturnable = true
 			if v := get(row, "returnable"); v != "" {
-				ok := false
+				var ok bool
 				if p.IsReturnable, ok = parseBool(v); !ok {
 					bad(line, "returnable must be yes or no")
 				}

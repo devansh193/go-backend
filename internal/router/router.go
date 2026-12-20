@@ -87,6 +87,8 @@ func NewRouter(s *server.Server, h *handler.Handlers, repos *repository.Reposito
 	registerReviewRoutes(r)
 	registerContentRoutes(r)
 	registerGrievanceRoutes(r)
+	registerReportRoutes(r)
+	registerCustomerRoutes(r)
 
 	return router
 }

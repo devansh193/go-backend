@@ -1,8 +1,6 @@
 package middleware
 
 import (
-	"context"
-
 	"github.com/labstack/echo/v4"
 	"github.com/newrelic/go-agent/v3/newrelic"
 	"github.com/rs/zerolog"
@@ -56,7 +54,7 @@ func (ce *ContextEnhancer) EnhanceContext() echo.MiddlewareFunc {
 			c.Set(LoggerKey, &contextLogger)
 
 			// Create a new context with the logger
-			ctx := context.WithValue(c.Request().Context(), LoggerKey, &contextLogger)
+			ctx := contextLogger.WithContext(c.Request().Context()) // read back with zerolog.Ctx(ctx)
 			c.SetRequest(c.Request().WithContext(ctx))
 
 			return next(c)

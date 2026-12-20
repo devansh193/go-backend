@@ -411,6 +411,48 @@
         },
         "type": "object"
       },
+      "AuditEntry": {
+        "properties": {
+          "actorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "actorPhone": {
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "body": {},
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Banner": {
         "properties": {
           "createdAt": {
@@ -1067,6 +1109,223 @@
             "type": "string"
           },
           "rtoCount": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CustomerDetail": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "lastOrderAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "marketingConsent": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openGrievances": {
+            "type": "integer"
+          },
+          "orders": {
+            "type": "integer"
+          },
+          "phone": {
+            "description": "masked for order_ops",
+            "type": "string"
+          },
+          "recentOrders": {
+            "description": "last 20",
+            "items": {
+              "$ref": "#/components/schemas/CustomerOrder"
+            },
+            "type": "array"
+          },
+          "returns": {
+            "type": "integer"
+          },
+          "rtoCount": {
+            "type": "integer"
+          },
+          "spentPaise": {
+            "description": "delivered orders",
+            "format": "int64",
+            "type": "integer"
+          },
+          "staffNotes": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CustomerOrder": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalPaise": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CustomerRow": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "lastOrderAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "integer"
+          },
+          "phone": {
+            "description": "masked for order_ops",
+            "type": "string"
+          },
+          "rtoCount": {
+            "type": "integer"
+          },
+          "spentPaise": {
+            "description": "delivered orders",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Dashboard": {
+        "properties": {
+          "daily": {
+            "description": "last 30 days, oldest first, every day present",
+            "items": {
+              "$ref": "#/components/schemas/DayPoint"
+            },
+            "type": "array"
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "last30Days": {
+            "$ref": "#/components/schemas/SalesPeriod"
+          },
+          "last7Days": {
+            "$ref": "#/components/schemas/SalesPeriod"
+          },
+          "queues": {
+            "$ref": "#/components/schemas/DashboardQueues"
+          },
+          "rtoRatePct": {
+            "description": "of orders shipped in the last 30 days that have an outcome",
+            "type": "number"
+          },
+          "today": {
+            "$ref": "#/components/schemas/SalesPeriod"
+          }
+        },
+        "type": "object"
+      },
+      "DashboardQueues": {
+        "properties": {
+          "codToConfirm": {
+            "type": "integer"
+          },
+          "inTransit": {
+            "type": "integer"
+          },
+          "lowStockVariants": {
+            "description": "active variants with 5 or fewer left",
+            "type": "integer"
+          },
+          "openGrievances": {
+            "type": "integer"
+          },
+          "openReturns": {
+            "type": "integer"
+          },
+          "overdueGrievances": {
+            "type": "integer"
+          },
+          "pendingReviews": {
+            "type": "integer"
+          },
+          "refundsDue": {
+            "type": "integer"
+          },
+          "toPack": {
+            "type": "integer"
+          },
+          "toShip": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DayPoint": {
+        "properties": {
+          "date": {
+            "description": "YYYY-MM-DD, IST",
+            "type": "string"
+          },
+          "grossPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "orders": {
             "type": "integer"
           }
         },
@@ -2137,6 +2396,52 @@
         },
         "type": "object"
       },
+      "PaginatedResponseOfAuditEntry": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PaginatedResponseOfCustomerRow": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerRow"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PaginatedResponseOfGrievance": {
         "properties": {
           "data": {
@@ -2470,6 +2775,24 @@
         },
         "type": "object"
       },
+      "ProductReport": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "products": {
+            "description": "top 200 by revenue",
+            "items": {
+              "$ref": "#/components/schemas/ProductSales"
+            },
+            "type": "array"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ProductRequest": {
         "description": "ProductRequest creates or fully replaces a product. Business rules (prices, SKUs, slug, attributes) are checked in the service so the CSV import applies the same ones.",
         "properties": {
@@ -2536,6 +2859,34 @@
         "required": [
           "categoryId"
         ],
+        "type": "object"
+      },
+      "ProductSales": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "returnRatePct": {
+            "type": "number"
+          },
+          "returnedUnits": {
+            "type": "integer"
+          },
+          "revenuePaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "units": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PublicCoupon": {
@@ -2774,6 +3125,77 @@
         ],
         "type": "object"
       },
+      "RTOReport": {
+        "properties": {
+          "byCourier": {
+            "items": {
+              "$ref": "#/components/schemas/RTORow"
+            },
+            "type": "array"
+          },
+          "byPincode": {
+            "description": "50 pincodes with the most RTOs",
+            "items": {
+              "$ref": "#/components/schemas/RTORow"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/RTORow"
+          }
+        },
+        "type": "object"
+      },
+      "RTORow": {
+        "properties": {
+          "delivered": {
+            "type": "integer"
+          },
+          "key": {
+            "description": "courier name or pincode",
+            "type": "string"
+          },
+          "place": {
+            "description": "\"District, State\" for pincodes",
+            "type": "string"
+          },
+          "ratePct": {
+            "type": "number"
+          },
+          "rto": {
+            "type": "integer"
+          },
+          "shipped": {
+            "description": "with an outcome: delivered or RTO",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ReasonCount": {
+        "properties": {
+          "amountPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "returns": {
+            "type": "integer"
+          },
+          "units": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "RefundRequest": {
         "properties": {
           "refundUpiId": {
@@ -2972,6 +3394,50 @@
         ],
         "type": "object"
       },
+      "ReturnReport": {
+        "properties": {
+          "byReason": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonCount"
+            },
+            "type": "array"
+          },
+          "exchanges": {
+            "description": "requests of type exchange",
+            "type": "integer"
+          },
+          "from": {
+            "type": "string"
+          },
+          "refundedPaise": {
+            "description": "refunds paid in the period",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rejected": {
+            "description": "rejected or failed quality check",
+            "type": "integer"
+          },
+          "returnRatePct": {
+            "description": "units asked back / units sold, same period",
+            "type": "number"
+          },
+          "returns": {
+            "description": "requests of type return in the period",
+            "type": "integer"
+          },
+          "to": {
+            "type": "string"
+          },
+          "unitsReturned": {
+            "type": "integer"
+          },
+          "unitsSold": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ReturnRow": {
         "description": "ReturnRow is one row in the return lists.",
         "properties": {
@@ -3157,6 +3623,84 @@
             },
             "description": "\"1\"..\"5\" → count",
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "SalesDay": {
+        "properties": {
+          "cancelled": {
+            "type": "integer"
+          },
+          "couponDiscountPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "type": "string"
+          },
+          "feesPaise": {
+            "description": "shipping + COD fees",
+            "format": "int64",
+            "type": "integer"
+          },
+          "gstPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "itemDiscountPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mrpPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "orders": {
+            "type": "integer"
+          },
+          "totalPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "units": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SalesPeriod": {
+        "properties": {
+          "avgOrderPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grossPaise": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "orders": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SalesReport": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/SalesDay"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesDay"
           }
         },
         "type": "object"
@@ -3588,6 +4132,19 @@
         ],
         "type": "object"
       },
+      "UpdateCustomerRequest": {
+        "properties": {
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "staffNotes": {
+            "description": "\"\" clears them",
+            "maxLength": 5000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateGrievanceRequest": {
         "properties": {
           "resolution": {
@@ -3843,6 +4400,112 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "description": "Without dates it covers everything.\n\nStaff only, after TOTP. Roles: super_admin.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "actorId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "schema": {
+              "enum": [
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "part of the path, e.g. /orders/",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponseOfAuditEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists every change staff made through the admin API, newest first, with who made it and the request body",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
     "/api/v1/admin/banners": {
       "get": {
         "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
@@ -4591,6 +5254,472 @@
         "summary": "Creates a coupon, or replaces the one named in the path",
         "tags": [
           "Admin: coupons & settings"
+        ]
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "description": "Phone numbers are masked for order_ops.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, order_ops.",
+        "parameters": [
+          {
+            "description": "phone digits, name or email",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "blocked",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "enum": [
+                "recent",
+                "spent",
+                "orders",
+                "rto"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponseOfCustomerRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists customers with their order count, delivered spend and RTO count, most recent buyers first",
+        "tags": [
+          "Admin: customers"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, order_ops.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns one customer with addresses, their last 20 orders, returns, open complaints and staff notes",
+        "tags": [
+          "Admin: customers"
+        ]
+      },
+      "patch": {
+        "description": "A blocked customer is signed out everywhere and can't log in or order.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, order_ops.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Blocks or unblocks a customer and/or sets private staff notes",
+        "tags": [
+          "Admin: customers"
+        ]
+      }
+    },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "description": "Staff only, after TOTP.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns sales for today, the last 7 and 30 days (orders placed, by IST day, without cancelled orders or exchange replacements), a 30-day daily series, the work waiting in each queue, and the RTO rate of orders shipped in the last 30 days",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/exports/credit-notes": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Downloads every line of every credit note issued in the range as CSV, with the invoice each one reduces",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/exports/gstr1-b2cs": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Downloads GSTR-1 table 7 (B2C small) for the range as CSV in the GST offline tool's b2cs layout: taxable value by place of supply and rate, net of credit notes",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/exports/hsn-summary": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Downloads GSTR-1 table 12 for the range as CSV in the offline tool's hsn layout, net of credit notes",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/exports/sales-register": {
+      "get": {
+        "description": "Invoices of orders cancelled after packing show status cancelled.\n\nStaff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Downloads every line of every GST invoice issued in the range as CSV (rupees), shipping and COD fees included",
+        "tags": [
+          "Admin: reports & exports"
         ]
       }
     },
@@ -5861,6 +6990,238 @@
         "summary": "Creates a product with its variants, or replaces the one named in the path",
         "tags": [
           "Admin: catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/products": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns the 200 best-selling products of the range by revenue, with units asked back in returns and current stock",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/returns": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns return and exchange requests of the range by reason, the return rate and the refunds paid",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/rto": {
+      "get": {
+        "description": "Orders still in transit are left out.\n\nStaff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RTOReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns how many orders shipped in the range came back undelivered, by courier and for the 50 worst pincodes",
+        "tags": [
+          "Admin: reports & exports"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/sales": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
+        "parameters": [
+          {
+            "description": "IST date; default the 1st of this month",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "IST date, inclusive; default today",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns orders, units, discounts, fees, GST and totals for each day of the range (at most a year), by the day orders were placed",
+        "tags": [
+          "Admin: reports & exports"
         ]
       }
     },
@@ -9099,6 +10460,12 @@
     },
     {
       "name": "Admin: grievances"
+    },
+    {
+      "name": "Admin: customers"
+    },
+    {
+      "name": "Admin: reports & exports"
     }
   ]
 }

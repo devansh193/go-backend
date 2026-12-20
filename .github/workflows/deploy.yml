@@ -1,0 +1,134 @@
+# Push to dev deploys staging; push to master deploys production (after approval in the
+# "production" GitHub environment). One-time Google Cloud setup: deploy/README.md.
+name: Deploy
+
+on:
+  push:
+    branches: [dev, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deploy per environment at a time; a newer push waits rather than cutting one off midway.
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # -eo pipefail
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+      url: ${{ steps.release.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write # keyless sign-in to Google Cloud (Workload Identity Federation)
+    env:
+      DEPLOY_ENV: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+      SERVICE: reet-api
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/reet/api
+      CLOUDSDK_CORE_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      CLOUDSDK_RUN_REGION: ${{ vars.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the environment's config is filled in
+        run: |
+          if grep -n REPLACE_ME "deploy/$DEPLOY_ENV.env.yaml"; then
+            echo "::error::Fill in every REPLACE_ME in deploy/$DEPLOY_ENV.env.yaml"; exit 1
+          fi
+
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Build and push the image
+        id: image
+        run: |
+          gcloud auth configure-docker "${IMAGE%%/*}" --quiet
+          docker build --pull -f docker/Dockerfile -t "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+          echo "ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy a new revision with no traffic
+        id: candidate
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+          RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
+          VPC_NETWORK: ${{ vars.GCP_VPC_NETWORK }}
+          VPC_SUBNET: ${{ vars.GCP_VPC_SUBNET }}
+        run: |
+          # Env var = Secret Manager secret. The runtime service account can read only these.
+          secrets=(
+            REET_DATABASE__PASSWORD=reet-db-password:latest
+            REET_AUTH__SECRET_KEY=reet-auth-secret-key:latest
+            REET_AUTH__ENCRYPTION_KEY=reet-auth-encryption-key:latest
+            REET_INTEGRATION__RESEND_API_KEY=reet-resend-api-key:latest
+            REET_SMS__MSG91_AUTH_KEY=reet-msg91-auth-key:latest
+            # Once image uploads are set up (deploy/README.md):
+            # REET_STORAGE__ACCESS_KEY_ID=reet-storage-access-key-id:latest
+            # REET_STORAGE__SECRET_ACCESS_KEY=reet-storage-secret-access-key:latest
+          )
+          live=$(gcloud run services describe "$SERVICE" --format=json |
+            jq -r '[.status.traffic[] | select(.percent > 0)] | max_by(.percent) | .revisionName')
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+
+          # The job worker and the 15-minute stock-alert / bag-reminder sweep run inside the API
+          # process, so CPU stays on (--no-cpu-throttling) and one instance is always up.
+          # Max 4 instances x REET_DATABASE__MAX_OPEN_CONNS (10) = 40 database connections.
+          # The new revision runs pending migrations as it starts, before it gets any traffic.
+          gcloud run deploy "$SERVICE" --quiet \
+            --image "$IMAGE_REF" \
+            --no-traffic --tag candidate \
+            --service-account "$RUNTIME_SA" \
+            --env-vars-file "deploy/$DEPLOY_ENV.env.yaml" \
+            --set-secrets "$(IFS=,; echo "${secrets[*]}")" \
+            --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress private-ranges-only \
+            --port 8080 --cpu 1 --memory 512Mi --concurrency 80 --timeout 60 \
+            --min-instances 1 --max-instances 4 --no-cpu-throttling --cpu-boost \
+            --labels "commit=${GITHUB_SHA::12}"
+          echo "revision=$(gcloud run services describe "$SERVICE" --format='value(status.latestCreatedRevisionName)')" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test the new revision on its own URL
+        run: |
+          url=$(gcloud run services describe "$SERVICE" --format=json |
+            jq -r '.status.traffic[] | select(.tag == "candidate") | .url')
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 3 --max-time 10 "$url/status" | tee /dev/stderr |
+            jq -e '.status == "healthy"' > /dev/null
+          curl -fsS --max-time 10 "$url/api/v1/categories" > /dev/null
+
+      - name: Move all traffic to it, roll back if it turns unhealthy
+        id: release
+        env:
+          NEW: ${{ steps.candidate.outputs.revision }}
+          OLD: ${{ steps.candidate.outputs.live }}
+        run: |
+          gcloud run services update-traffic "$SERVICE" --quiet --to-revisions "$NEW=100"
+          url=$(gcloud run services describe "$SERVICE" --format='value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          if ! curl -fsS --retry 5 --retry-all-errors --retry-delay 3 --max-time 10 "$url/status" |
+            jq -e '.status == "healthy"' > /dev/null; then
+            echo "::error::$NEW is unhealthy on live traffic; rolling back to $OLD"
+            gcloud run services update-traffic "$SERVICE" --quiet --to-revisions "$OLD=100"
+            exit 1
+          fi
+          {
+            echo "### $DEPLOY_ENV is on \`$NEW\`"
+            echo "Commit \`$GITHUB_SHA\`. Previous revision: \`$OLD\`. To roll back:"
+            echo '```'
+            echo "gcloud run services update-traffic $SERVICE --project $CLOUDSDK_CORE_PROJECT --region $CLOUDSDK_RUN_REGION --to-revisions $OLD=100"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

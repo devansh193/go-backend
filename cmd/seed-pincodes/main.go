@@ -62,7 +62,7 @@ func main() {
 }
 
 func run(path string) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // G304: the operator passes the CSV path
 	if err != nil {
 		return err
 	}

@@ -1,0 +1,60 @@
+# Local stack: Postgres 17, Redis 7 and the API. From the repo root, one command:
+#   docker compose -f docker/docker-compose.yml up -d --build      (or: task up)
+# Only the databases, for running the API with go run:
+#   docker compose -f docker/docker-compose.yml up -d postgres redis
+# Host ports: API 8080, Postgres 5433, Redis 6380 (so a Postgres or Redis installed on your
+# machine keeps 5432/6379). Override with REET_API_PORT, REET_PG_PORT, REET_REDIS_PORT.
+# All bind to localhost only.
+name: backend # the project name from when this file lived in the repo root, so existing data volumes stay
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    # Your .env (copy of .env.sample), with the addresses below swapped for the compose network.
+    env_file: ../.env
+    environment:
+      REET_DATABASE.HOST: postgres
+      REET_DATABASE.PORT: "5432"
+      REET_REDIS.ADDRESS: redis:6379
+      REET_SERVER.PORT: "8080"
+    ports:
+      - "127.0.0.1:${REET_API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reet
+    ports:
+      - "127.0.0.1:${REET_PG_PORT:-5433}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reet"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REET_REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:
+  redis:

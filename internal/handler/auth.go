@@ -73,6 +73,7 @@ func (h *AuthHandler) setRefreshCookie(c echo.Context, value string, expires tim
 	if value == "" {
 		maxAge = -1
 	}
+	//nolint:gosec // G124: HttpOnly, SameSite=Strict, and Secure everywhere but plain-http local dev
 	c.SetCookie(&http.Cookie{
 		Name:     refreshCookie,
 		Value:    value,

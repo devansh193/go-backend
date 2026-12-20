@@ -1,0 +1,14 @@
+# Used for builds of docker/Dockerfile (BuildKit reads <Dockerfile>.dockerignore next to it).
+# Paths are relative to the build context, the repo root. Secrets and local files stay out of the image.
+.env
+.env.*
+!.env.sample
+.git
+.github
+.DS_Store
+**/.DS_Store
+postman
+deploy
+docker
+Taskfile.yml
+*.md

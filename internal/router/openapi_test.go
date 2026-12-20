@@ -109,12 +109,14 @@ var fileTags = map[string][2]string{
 	"review.go":    {"Reviews & stock alerts", "Admin: reviews"},
 	"content.go":   {"Content", "Admin: content"},
 	"grievance.go": {"Grievances", "Admin: grievances"},
+	"report.go":    {"Admin: reports & exports", "Admin: reports & exports"},
+	"customer.go":  {"Admin: customers", "Admin: customers"},
 }
 
 var tagOrder = []string{
 	"System", "Auth", "Account", "Catalog", "Shop", "Orders", "Returns", "Reviews & stock alerts", "Content", "Grievances",
 	"Admin: users & pincodes", "Admin: catalog", "Admin: coupons & settings", "Admin: orders", "Admin: returns",
-	"Admin: reviews", "Admin: content", "Admin: grievances",
+	"Admin: reviews", "Admin: content", "Admin: grievances", "Admin: customers", "Admin: reports & exports",
 }
 
 type route struct {

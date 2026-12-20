@@ -6,28 +6,45 @@ Layers: `handler` → `service` → `repository` → `model`, one file per domai
 
 ## Local setup
 
-Postgres 17 and Redis 7 run in Docker ([docker-compose.yml](docker-compose.yml)). Start Docker Desktop, then:
+Everything Docker lives in [docker/](docker/): the [Dockerfile](docker/Dockerfile) and a [Compose file](docker/docker-compose.yml) with Postgres 17, Redis 7 and the API.
+
+1. Create your `.env`:
+
+   ```bash
+   cp .env.sample .env
+   ```
+
+2. In `.env`, set:
+   - `REET_AUTH.SECRET_KEY` (`openssl rand -base64 48`)
+   - `REET_AUTH.ENCRYPTION_KEY` (`openssl rand -hex 32`)
+
+   The database settings in `.env.sample` already match the containers (user and password `postgres`, database `reet`).
+
+3. Start Docker Desktop, then bring everything up with one command:
+
+   ```bash
+   docker compose -f docker/docker-compose.yml up -d --build
+   ```
+
+   `task up` does the same.
+
+Migrations run when the API starts. The ports, all on localhost:
+- **API:** `localhost:8080`, with the reference at `/docs`.
+- **Postgres:** `localhost:5433`.
+- **Redis:** `localhost:6380`.
+
+A Postgres or Redis already installed on your machine can keep its usual ports. To change the host ports, set `REET_API_PORT`, `REET_PG_PORT` or `REET_REDIS_PORT` when running Compose. If you change the Postgres or Redis ports, match them in `.env` too, for `go run`.
+
+In `local` env with no MSG91 key, OTPs are printed to the API log instead of being sent. Follow the log with `task logs`, or `docker compose -f docker/docker-compose.yml logs -f api`.
+
+To run the API from source instead, start only the databases, then run the server:
 
 ```bash
-docker compose up -d
-cp .env.sample .env
-```
-
-The containers listen on `localhost:5433` (Postgres) and `localhost:6380` (Redis), so a Postgres or Redis already installed on your machine can keep its usual ports. To use other host ports, set `REET_PG_PORT` / `REET_REDIS_PORT` when running `docker compose` and match them in `.env`. Data lives in Docker volumes and survives `docker compose down`; `docker compose down -v` wipes it. Open a SQL shell with `docker compose exec postgres psql -U postgres -d reet`.
-
-In `.env`, set:
-- `REET_AUTH.SECRET_KEY` (`openssl rand -base64 48`)
-- `REET_AUTH.ENCRYPTION_KEY` (`openssl rand -hex 32`)
-
-The database settings in `.env.sample` already match the containers (user and password `postgres`, database `reet`).
-
-Then start the server:
-
-```bash
+docker compose -f docker/docker-compose.yml up -d postgres redis
 go run ./cmd/api
 ```
 
-Migrations run at startup. In `local` env with no MSG91 key, OTPs are printed to the server log instead of being sent.
+Data lives in Docker volumes and survives `task down`. `docker compose -f docker/docker-compose.yml down -v` wipes it. Open a SQL shell with `docker compose -f docker/docker-compose.yml exec postgres psql -U postgres -d reet`.
 
 ### Pincodes
 
@@ -99,6 +116,19 @@ Defaults, all editable:
 - `POST /api/v1/grievances` (no login, 5 per hour per IP) files a complaint and acknowledges it by SMS and email with its number (`GRV100001`). Customers follow it at `GET /api/v1/grievances/:number?phone=`.
 - The E-Commerce Rules give a month to resolve it. `GET /api/v1/admin/grievances?overdue=true` lists unresolved ones older than 25 days. Resolving needs a resolution, which is sent to the customer.
 
+### Reports, GST exports and customers
+
+- `GET /api/v1/admin/dashboard` (any staff): sales for today, 7 and 30 days, a 30-day daily series, the work waiting in each queue (COD to confirm, to pack, to ship, returns, refunds due, reviews, grievances, low stock) and the 30-day RTO rate. Sales count orders by the IST day they were placed, without cancelled orders or ₹0 exchange replacements.
+- Reports (store managers and super admins) take `?from=YYYY-MM-DD&to=YYYY-MM-DD`, IST and inclusive, at most a year; the default is this month so far. `/admin/reports/sales` is per day, `/products` is the top 200 by revenue with returns, `/returns` is by reason, and `/rto` is by courier and pincode, counting orders shipped in the period that were delivered or came back.
+- GST exports for your CA, as CSV in rupees, by document date:
+  - `/admin/exports/sales-register`: every invoice line, with shipping and COD fees on their own lines. Invoices of orders cancelled after packing are listed with status `cancelled`.
+  - `/admin/exports/gstr1-b2cs`: GSTR-1 table 7 in the GST offline tool's `b2cs` layout (place of supply × rate), net of credit notes and without cancelled orders. Every sale is B2C and a COD order stays under the B2CL limit, so everything is B2CS.
+  - `/admin/exports/hsn-summary`: table 12 in the `hsn` layout. Fees are taxed with the order's highest-rate item (composite supply), so they count under that item's HSN, with quantity 0.
+  - `/admin/exports/credit-notes`: every returned line, with the invoice it reduces.
+  - Have your CA check the files against the offline tool before your first filing.
+- Customers (order_ops, store managers, super admins): `GET /api/v1/admin/customers?q=` searches phone digits, name or email. `PATCH /admin/customers/:id {isBlocked, staffNotes}` blocks (signs them out everywhere; they can't log in or order) and keeps private notes. order_ops see phone numbers masked; the phone on each order stays visible for confirmation calls.
+- `GET /api/v1/admin/audit-logs` (super admins): every change staff made through the admin API, with who made it and the request body.
+
 ### First super admin
 
 1. Log in once with your phone (OTP).
@@ -127,7 +157,7 @@ From then on, staff log in with phone OTP followed by TOTP. Every `/admin` route
 
 Tests create a throwaway database and drive the real Echo router.
 
-With Docker running, each test package starts its own Postgres container. Redis comes from `docker compose up -d` (`localhost:6380`, or set `REET_TEST_REDIS_ADDR`):
+With Docker running, each test package starts its own Postgres container. Redis comes from the compose stack (`localhost:6380`, or set `REET_TEST_REDIS_ADDR`):
 
 ```bash
 go test ./...
@@ -158,10 +188,16 @@ go test ./internal/router -run TestOpenAPISpec -update
 
 `go test ./...` fails while the committed spec is out of date.
 
+## Deploying
+
+CI runs on every pull request. Pushes to `dev` deploy staging and pushes to `master` deploy production, on Google Cloud Run. Each deploy starts the new version with no traffic, smoke-tests it, and only then switches traffic over; it switches back if the new version turns unhealthy.
+
+Setup and rules: [deploy/README.md](deploy/README.md). The main rule: **migrations must work with the code that is already live**, because the new version migrates the database before the old one stops serving.
+
 ## Testing with Postman
 
-1. Start Postgres and Redis: `docker compose up -d`.
-2. Start the API with `go run ./cmd/api` and keep that terminal visible. In `local` env, OTPs show up there as `otp=123456`.
+1. Start everything with `task up` (or the `docker compose` command in [Local setup](#local-setup)), then run `task logs` and keep that terminal visible. In `local` env, OTPs show up there as `otp=123456`.
+2. Or start only Postgres and Redis and run the API with `go run ./cmd/api`. The OTPs then show up in that terminal.
 3. Make sure the test pincode exists (checkout needs a serviceable pincode):
 
    ```sql
@@ -174,9 +210,10 @@ go test ./internal/router -run TestOpenAPISpec -update
 6. Run the folders top to bottom. Each folder's description says what to do. IDs, tokens and the quote total are saved into variables for you.
    - Before each **Verify OTP**, paste the code from the server log into the `otp` variable.
    - First admin login: verify the OTP, promote the phone with the SQL in [First super admin](#first-super-admin), run **Refresh token**, then **TOTP setup** and **TOTP confirm**. The TOTP code is computed from the saved secret.
-   - Access tokens last 15 minutes. On a 401, run **12 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
+   - Access tokens last 15 minutes. On a 401, run **13 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
    - **2 · Store setup** creates fixed slugs and codes. Running it twice gives `…_ALREADY_EXISTS`; the IDs from the first run are still saved.
    - HTML responses (invoice, print, credit note) show properly in the response **Preview** tab.
    - **8 · Returns & exchanges** needs the order delivered (end of folder 6). It refunds one kurta and exchanges the other from S to M.
    - **9 · Reviews & stock alerts** also needs that delivered order. The back-in-stock alert shows in the server log within 15 minutes of the restock.
+   - **12 · Reports & customers**: the CSV exports download in Postman with **Send and Download**.
    - In the Collection Runner, set a 100 ms delay: the API allows 20 requests a second per IP.

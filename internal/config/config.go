@@ -97,8 +97,10 @@ func LoadConfig() (*Config, error) {
 
 	k := koanf.New(".")
 
+	// REET_DATABASE.HOST and REET_DATABASE__HOST both set database.host: "__" is for places
+	// that only allow letters, digits and underscores in variable names (Cloud Run, most shells).
 	err := k.Load(env.Provider("REET_", ".", func(s string) string {
-		return strings.ToLower(strings.TrimPrefix(s, "REET_"))
+		return strings.ToLower(strings.ReplaceAll(strings.TrimPrefix(s, "REET_"), "__", "."))
 	}), nil)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("could not load initial env variables")
@@ -110,6 +112,13 @@ func LoadConfig() (*Config, error) {
 	if err != nil {
 		logger.Fatal().Err(err).Msg("could not unmarshal main config")
 	}
+
+	// Env values are plain strings, so "a,b" arrives as one element.
+	var origins []string
+	for _, o := range mainConfig.Server.CORSAllowedOrigins {
+		origins = append(origins, strings.FieldsFunc(o, func(r rune) bool { return r == ',' || r == ' ' })...)
+	}
+	mainConfig.Server.CORSAllowedOrigins = origins
 
 	validate := validator.New()
 

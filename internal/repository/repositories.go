@@ -19,6 +19,7 @@ type Repositories struct {
 	Content    *ContentRepository
 	Notices    *NoticeRepository
 	Grievances *GrievanceRepository
+	Reports    *ReportRepository
 }
 
 func NewRepositories(s *server.Server) *Repositories {
@@ -40,5 +41,6 @@ func NewRepositories(s *server.Server) *Repositories {
 		Content:    &ContentRepository{db: db},
 		Notices:    &NoticeRepository{db: db},
 		Grievances: &GrievanceRepository{db: db},
+		Reports:    &ReportRepository{db: db},
 	}
 }
