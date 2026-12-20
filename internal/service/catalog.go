@@ -379,10 +379,12 @@ func (s *CatalogService) PresignImage(ctx context.Context, folder, contentType s
 // ---- storefront ----
 
 func (s *CatalogService) ListProducts(ctx context.Context, f repository.ProductFilter, page, limit int) (*model.PaginatedResponse[model.ProductCard], error) {
-	if f.Sort == "" {
+	if f.Sort == "" || f.Sort == "featured" && f.Collection == "" {
 		f.Sort = "new"
 		if strings.TrimSpace(f.Q) != "" {
 			f.Sort = "relevance"
+		} else if f.Collection != "" {
+			f.Sort = "featured"
 		}
 	}
 	page, f.Limit, f.Offset = paginate(page, limit, 24, 60)

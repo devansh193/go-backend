@@ -119,6 +119,30 @@
     {
       "key": "replacementOrderId",
       "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    },
+    {
+      "key": "pageId",
+      "value": ""
+    },
+    {
+      "key": "bannerId",
+      "value": ""
+    },
+    {
+      "key": "collectionId",
+      "value": ""
+    },
+    {
+      "key": "grievanceNumber",
+      "value": ""
+    },
+    {
+      "key": "grievanceId",
+      "value": ""
     }
   ],
   "item": [
@@ -2907,7 +2931,748 @@
       ]
     },
     {
-      "name": "9 · Session",
+      "name": "9 · Reviews & stock alerts",
+      "description": "Needs the delivered order from folder 6. Reviews show once staff approve them; approved ones make up the product's rating.\n\nNotify me works on sold-out sizes only. A background sweep sends the alerts every 15 minutes, so after the restock below the alert appears in the server log (local) within 15 minutes.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{customerToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Write a review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productSlug}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productSlug}}",
+                "reviews"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"title\": \"Lovely print\",\n  \"body\": \"Soft cotton, colour exactly as shown.\",\n  \"fit\": \"true_to_size\",\n  \"photos\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only for products delivered to you, once. fit: runs_small, true_to_size or runs_large. Photos: Extras > Return photo upload form with purpose reviews."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  pm.collectionVariables.set('reviewId', r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product reviews (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productSlug}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productSlug}}",
+                "reviews"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Approved reviews only, newest first, with summary (average, stars, fit). Filters: rating=1..5, withPhotos=true."
+          },
+          "response": []
+        },
+        {
+          "name": "Review queue (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reviews?status=pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Approve review with a reply (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reviews/{{reviewId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reviews",
+                "{{reviewId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"reply\": \"Thank you for shopping with Reet!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "status: approved, rejected or pending. reply \"\" removes the reply."
+          },
+          "response": []
+        },
+        {
+          "name": "Sell out the saree (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/variants/{{sareeVariantId}}/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "variants",
+                "{{sareeVariantId}}",
+                "stock"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Notify me when back",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/variants/{{sareeVariantId}}/notify-me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "variants",
+                "{{sareeVariantId}}",
+                "notify-me"
+              ]
+            },
+            "description": "204. 409 IN_STOCK if the size can be bought now."
+          },
+          "response": []
+        },
+        {
+          "name": "Restock the saree (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/variants/{{sareeVariantId}}/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "variants",
+                "{{sareeVariantId}}",
+                "stock"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "The alert goes out at the next sweep (within 15 minutes)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10 · Content (admin)",
+      "description": "Policy pages, home banners and collections. Catalog managers, store managers and super admins can edit them.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create page: returns policy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "pages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"returns\",\n  \"title\": \"Returns & exchanges\",\n  \"isPublished\": true,\n  \"body\": \"# Returns & exchanges\\n\\nReturn or exchange within 7 days of delivery. Shipping and COD fees are not refunded.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "body is Markdown. Unpublished pages are hidden from shoppers."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  pm.collectionVariables.set('pageId', r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "pages"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Page (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pages/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pages",
+                "returns"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create banner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "banners"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Festive sale\",\n  \"imageUrl\": \"https://picsum.photos/seed/reet/1600/600\",\n  \"mobileImageUrl\": null,\n  \"linkUrl\": \"/collections/festive-edit\",\n  \"position\": 0,\n  \"startsAt\": null,\n  \"endsAt\": null,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Shows on the home page while active and between startsAt and endsAt (ISO times; either may be null)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  pm.collectionVariables.set('bannerId', r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Banner list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "banners"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create collection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/collections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "collections"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"festive-edit\",\n  \"name\": \"Festive edit\",\n  \"description\": \"Picks for the season\",\n  \"isActive\": true,\n  \"showOnHome\": true,\n  \"position\": 0,\n  \"productIds\": [\n    \"{{productId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "productIds sets the products in display order; leave it out on PUT to keep them."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  pm.collectionVariables.set('collectionId', r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Collection list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/collections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "collections"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Home (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "home"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Live banners, then home collections with up to 8 products each."
+          },
+          "response": []
+        },
+        {
+          "name": "Collection (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/collections/festive-edit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "collections",
+                "festive-edit"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Collection products (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?collection=festive-edit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "collection",
+                  "value": "festive-edit"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Every product filter and sort works here; the default sort is the collection's own order (featured)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11 · Grievances",
+      "description": "Consumer complaints to the grievance officer (Consumer Protection (E-Commerce) Rules): no login needed, acknowledged by SMS and email at once, to be resolved within a month. Staff see unresolved ones older than 25 days as overdue.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "File a complaint (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/grievances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "grievances"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Verma\",\n  \"phone\": \"{{customerPhone}}\",\n  \"email\": \"asha@example.com\",\n  \"orderNumber\": \"\",\n  \"category\": \"delivery\",\n  \"message\": \"The parcel was late by four days and the box was damaged.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "category: order, delivery, return, refund, product or other. 5 per hour per IP."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  pm.collectionVariables.set('grievanceNumber', r.number);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Track a complaint (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/grievances/{{grievanceNumber}}?phone={{customerPhone}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "grievances",
+                "{{grievanceNumber}}"
+              ],
+              "query": [
+                {
+                  "key": "phone",
+                  "value": "{{customerPhone}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "phone must be the one it was filed with."
+          },
+          "response": []
+        },
+        {
+          "name": "Complaint list (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/grievances?status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "grievances"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            },
+            "description": "Oldest first. overdue=true: unresolved for over 25 days. q: complaint number, order number or phone."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  pm.collectionVariables.set('grievanceId', r.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve complaint (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/grievances/{{grievanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "grievances",
+                "{{grievanceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"resolved\",\n  \"resolution\": \"We've spoken to the courier and added ₹100 off your next order.\",\n  \"staffNotes\": \"Courier escalation #4411\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Resolving needs a resolution; the customer gets it by SMS and email. status: open, in_progress or resolved."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12 · Session",
       "description": "Refresh and logout act on whoever logged in last (one refresh cookie per host in Postman).",
       "auth": {
         "type": "noauth"
@@ -2966,7 +3731,7 @@
       ]
     },
     {
-      "name": "10 · Extras",
+      "name": "13 · Extras",
       "description": "Uploads and cleanup calls. Not part of the main run.",
       "auth": {
         "type": "bearer",
@@ -3040,7 +3805,7 @@
           "response": []
         },
         {
-          "name": "Return photo upload form",
+          "name": "Photo upload form (returns, reviews)",
           "request": {
             "method": "POST",
             "header": [
@@ -3061,7 +3826,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"contentType\": \"image/jpeg\"\n}",
+              "raw": "{\n  \"contentType\": \"image/jpeg\",\n  \"purpose\": \"returns\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3078,7 +3843,7 @@
                 }
               ]
             },
-            "description": "Returns a form to upload one photo straight to storage: POST it to url with fields, then the file as \"file\". 503 STORAGE_NOT_CONFIGURED until storage is set up in .env."
+            "description": "purpose: returns or reviews. Returns a form to upload one photo straight to storage: POST it to url with fields, then the file as \"file\". 503 STORAGE_NOT_CONFIGURED until storage is set up in .env."
           },
           "response": []
         },

@@ -81,6 +81,24 @@ Defaults, all editable:
 - Return photos are uploaded straight to storage through `POST /api/v1/uploads/presign`; the request only accepts URLs from that bucket's `returns/` folder.
 - Each step sends the customer an SMS and email through the order-status template, e.g. "Your Reet order RT100001 is approved for refund".
 
+### Reviews, stock alerts and bag reminders
+
+- Customers review a product they've received, once: `POST /api/v1/products/:slug/reviews {rating, title, body, fit, photos}`. Reviews show after staff approve them (`PATCH /api/v1/admin/reviews/:id {status, reply}`); the product's `ratingAvg` / `ratingCount` count approved reviews only. Review photos use `POST /uploads/presign` with `purpose: "reviews"`.
+- `POST /api/v1/variants/:id/notify-me` on a sold-out size. A sweep in the API process runs every 15 minutes and alerts everyone waiting on a size that is back in stock, once.
+- The same sweep reminds customers who opted in to marketing about a bag left alone for 2 to 24 hours, at most once every 3 days, and only 10am to 9pm IST (TRAI hours for promotional SMS).
+- Each kind has its own DLT template in `.env`: `REET_SMS.BACK_IN_STOCK_TEMPLATE_ID` (variables `product`, `size`), `REET_SMS.CART_REMINDER_TEMPLATE_ID` (`items`) and `REET_SMS.GRIEVANCE_TEMPLATE_ID` (`ticket`, `status`). Empty skips that SMS; the email still goes out. `REET_PRIMARY.STOREFRONT_URL` adds "Shop now" / "View your bag" links to the emails (`/products/<slug>`, `/bag`).
+
+### Content
+
+- Pages (`/admin/pages`, Markdown body, shown at `GET /api/v1/pages/:slug` once published): add terms, privacy, shipping, returns and grievance before launch.
+- Home: `GET /api/v1/home` returns live banners (active and inside `startsAt`–`endsAt`) and the collections marked `showOnHome`, each with up to 8 products.
+- Collections are hand-picked product lists in a set order. Shop one with `GET /api/v1/products?collection=<slug>`, which keeps every filter and sorts in the collection's order by default.
+
+### Grievances
+
+- `POST /api/v1/grievances` (no login, 5 per hour per IP) files a complaint and acknowledges it by SMS and email with its number (`GRV100001`). Customers follow it at `GET /api/v1/grievances/:number?phone=`.
+- The E-Commerce Rules give a month to resolve it. `GET /api/v1/admin/grievances?overdue=true` lists unresolved ones older than 25 days. Resolving needs a resolution, which is sent to the customer.
+
 ### First super admin
 
 1. Log in once with your phone (OTP).
@@ -156,8 +174,9 @@ go test ./internal/router -run TestOpenAPISpec -update
 6. Run the folders top to bottom. Each folder's description says what to do. IDs, tokens and the quote total are saved into variables for you.
    - Before each **Verify OTP**, paste the code from the server log into the `otp` variable.
    - First admin login: verify the OTP, promote the phone with the SQL in [First super admin](#first-super-admin), run **Refresh token**, then **TOTP setup** and **TOTP confirm**. The TOTP code is computed from the saved secret.
-   - Access tokens last 15 minutes. On a 401, run **9 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
+   - Access tokens last 15 minutes. On a 401, run **12 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
    - **2 · Store setup** creates fixed slugs and codes. Running it twice gives `…_ALREADY_EXISTS`; the IDs from the first run are still saved.
    - HTML responses (invoice, print, credit note) show properly in the response **Preview** tab.
    - **8 · Returns & exchanges** needs the order delivered (end of folder 6). It refunds one kurta and exchanges the other from S to M.
+   - **9 · Reviews & stock alerts** also needs that delivered order. The back-in-stock alert shows in the server log within 15 minutes of the restock.
    - In the Collection Runner, set a 100 ms delay: the API allows 20 requests a second per IP.

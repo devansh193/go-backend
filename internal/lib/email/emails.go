@@ -19,3 +19,10 @@ func (c *Client) SendOrderStatusEmail(to, name, orderNumber, status, total, trac
 		"Name": name, "OrderNumber": orderNumber, "Status": status, "Total": total, "TrackingURL": trackingURL, "Note": note,
 	})
 }
+
+// SendNoticeEmail is a one-paragraph message with an optional link and small print.
+func (c *Client) SendNoticeEmail(to, subject, name, body, link, linkText, footer string) error {
+	return c.SendEmail(to, subject, TemplateNotice, map[string]string{
+		"Name": name, "Body": body, "Link": link, "LinkText": linkText, "Footer": footer,
+	})
+}
