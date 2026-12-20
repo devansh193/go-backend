@@ -99,6 +99,19 @@ Defaults, all editable:
 - `POST /api/v1/grievances` (no login, 5 per hour per IP) files a complaint and acknowledges it by SMS and email with its number (`GRV100001`). Customers follow it at `GET /api/v1/grievances/:number?phone=`.
 - The E-Commerce Rules give a month to resolve it. `GET /api/v1/admin/grievances?overdue=true` lists unresolved ones older than 25 days. Resolving needs a resolution, which is sent to the customer.
 
+### Reports, GST exports and customers
+
+- `GET /api/v1/admin/dashboard` (any staff): sales for today, 7 and 30 days, a 30-day daily series, the work waiting in each queue (COD to confirm, to pack, to ship, returns, refunds due, reviews, grievances, low stock) and the 30-day RTO rate. Sales count orders by the IST day they were placed, without cancelled orders or ₹0 exchange replacements.
+- Reports (store managers and super admins) take `?from=YYYY-MM-DD&to=YYYY-MM-DD`, IST and inclusive, at most a year; the default is this month so far. `/admin/reports/sales` is per day, `/products` is the top 200 by revenue with returns, `/returns` is by reason, and `/rto` is by courier and pincode, counting orders shipped in the period that were delivered or came back.
+- GST exports for your CA, as CSV in rupees, by document date:
+  - `/admin/exports/sales-register`: every invoice line, with shipping and COD fees on their own lines. Invoices of orders cancelled after packing are listed with status `cancelled`.
+  - `/admin/exports/gstr1-b2cs`: GSTR-1 table 7 in the GST offline tool's `b2cs` layout (place of supply × rate), net of credit notes and without cancelled orders. Every sale is B2C and a COD order stays under the B2CL limit, so everything is B2CS.
+  - `/admin/exports/hsn-summary`: table 12 in the `hsn` layout. Fees are taxed with the order's highest-rate item (composite supply), so they count under that item's HSN, with quantity 0.
+  - `/admin/exports/credit-notes`: every returned line, with the invoice it reduces.
+  - Have your CA check the files against the offline tool before your first filing.
+- Customers (order_ops, store managers, super admins): `GET /api/v1/admin/customers?q=` searches phone digits, name or email. `PATCH /admin/customers/:id {isBlocked, staffNotes}` blocks (signs them out everywhere; they can't log in or order) and keeps private notes. order_ops see phone numbers masked; the phone on each order stays visible for confirmation calls.
+- `GET /api/v1/admin/audit-logs` (super admins): every change staff made through the admin API, with who made it and the request body.
+
 ### First super admin
 
 1. Log in once with your phone (OTP).
@@ -174,9 +187,10 @@ go test ./internal/router -run TestOpenAPISpec -update
 6. Run the folders top to bottom. Each folder's description says what to do. IDs, tokens and the quote total are saved into variables for you.
    - Before each **Verify OTP**, paste the code from the server log into the `otp` variable.
    - First admin login: verify the OTP, promote the phone with the SQL in [First super admin](#first-super-admin), run **Refresh token**, then **TOTP setup** and **TOTP confirm**. The TOTP code is computed from the saved secret.
-   - Access tokens last 15 minutes. On a 401, run **12 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
+   - Access tokens last 15 minutes. On a 401, run **13 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
    - **2 · Store setup** creates fixed slugs and codes. Running it twice gives `…_ALREADY_EXISTS`; the IDs from the first run are still saved.
    - HTML responses (invoice, print, credit note) show properly in the response **Preview** tab.
    - **8 · Returns & exchanges** needs the order delivered (end of folder 6). It refunds one kurta and exchanges the other from S to M.
    - **9 · Reviews & stock alerts** also needs that delivered order. The back-in-stock alert shows in the server log within 15 minutes of the restock.
+   - **12 · Reports & customers**: the CSV exports download in Postman with **Send and Download**.
    - In the Collection Runner, set a 100 ms delay: the API allows 20 requests a second per IP.
