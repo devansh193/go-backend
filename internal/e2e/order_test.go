@@ -324,18 +324,21 @@ func TestLastUnitGoesToExactlyOneOrder(t *testing.T) {
 	l, _ := a.login(randomPhone())
 	addr := a.address(t, l.AccessToken, "110001")
 	a.fillCart(t, l.AccessToken, f.kurtaVar, 1)
-	ids := make([]string, 2)
-	for i := range ids {
+	recs := make([]*httptest.ResponseRecorder, 2)
+	for i := range recs {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			rec := a.placeOrder(l.AccessToken, addr, "", "double-tap")
-			if rec.Code == http.StatusCreated {
-				ids[i] = decode[orderBody](t, rec).ID
-			}
+			recs[i] = a.placeOrder(l.AccessToken, addr, "", "double-tap")
 		}(i)
 	}
 	wg.Wait()
+	ids := make([]string, 2)
+	for i, rec := range recs {
+		if rec.Code == http.StatusCreated {
+			ids[i] = decode[orderBody](t, rec).ID // decode may stop the test: only on the test goroutine
+		}
+	}
 	assert.NotEmpty(t, ids[0])
 	assert.Equal(t, ids[0], ids[1])
 	assert.Equal(t, 9, a.stock(f.kurtaVar))

@@ -105,22 +105,22 @@ func TestReviews(t *testing.T) {
 	require.Equal(t, 1, page.Total)
 	assert.Equal(t, "Asha", page.Data[0].AuthorName)
 	assert.Equal(t, "Thank you, Asha!", *page.Data[0].Reply)
-	assert.Equal(t, 4.0, page.Summary.RatingAvg)
+	assert.InDelta(t, 4.0, page.Summary.RatingAvg, 0.001)
 	assert.Equal(t, 1, page.Summary.Stars["4"])
 	assert.Equal(t, 1, page.Summary.Fit["true_to_size"])
 	product := func() map[string]any {
 		rec := a.do(call{method: http.MethodGet, path: "/api/v1/products/cotton-kurta"})
 		return decode[map[string]any](t, rec)
 	}
-	assert.Equal(t, 4.0, product()["ratingAvg"])
-	assert.Equal(t, 1.0, product()["ratingCount"])
+	assert.InDelta(t, 4.0, product()["ratingAvg"], 0.001)
+	assert.InDelta(t, 1.0, product()["ratingCount"], 0)
 	rec = a.do(call{method: http.MethodGet, path: path + "?rating=5"})
 	assert.Zero(t, decode[reviewPage](t, rec).Total)
 
 	rec = a.do(call{method: http.MethodPatch, path: moderate, token: cat, body: map[string]any{"status": "rejected"}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	assert.Zero(t, list().Total)
-	assert.Equal(t, 0.0, product()["ratingCount"], "rejected reviews leave the rating")
+	assert.InDelta(t, 0.0, product()["ratingCount"], 0, "rejected reviews leave the rating")
 }
 
 func TestStockAlertsAndBagReminders(t *testing.T) {
@@ -255,7 +255,7 @@ func TestContent(t *testing.T) {
 	rec = a.do(call{method: http.MethodPut, path: "/api/v1/admin/collections/" + col["id"].(string), token: cms,
 		body: map[string]any{"slug": "wedding-edit", "name": "Wedding edit", "isActive": false}})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	assert.Equal(t, 2.0, decode[map[string]any](t, rec)["productCount"], "omitting productIds keeps them")
+	assert.InDelta(t, 2.0, decode[map[string]any](t, rec)["productCount"], 0, "omitting productIds keeps them")
 	rec = a.do(call{method: http.MethodGet, path: "/api/v1/collections/wedding-edit"})
 	assert.Equal(t, http.StatusNotFound, rec.Code)
 	assert.Empty(t, names(a.cards(t, "collection=wedding-edit")))

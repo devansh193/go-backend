@@ -34,7 +34,7 @@ func (mt *multiTracer) TraceQueryStart(ctx context.Context, conn *pgx.Conn, data
 		if t, ok := tracer.(interface {
 			TraceQueryStart(context.Context, *pgx.Conn, pgx.TraceQueryStartData) context.Context
 		}); ok {
-			ctx = t.TraceQueryStart(ctx, conn, data)
+			ctx = t.TraceQueryStart(ctx, conn, data) //nolint:fatcontext // each tracer wraps the context the previous one returned
 		}
 	}
 	return ctx

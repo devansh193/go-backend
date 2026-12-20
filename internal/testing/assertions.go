@@ -1,9 +1,7 @@
 package testing
 
 import (
-	"fmt"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +15,7 @@ func AssertTimestampsValid(t *testing.T, obj interface{}) {
 	t.Helper()
 
 	val := reflect.ValueOf(obj)
-	if val.Kind() == reflect.Ptr {
+	if val.Kind() == reflect.Pointer {
 		val = val.Elem()
 	}
 
@@ -53,12 +51,12 @@ func AssertEqualExceptTime(t *testing.T, expected, actual interface{}) {
 	t.Helper()
 
 	expectedVal := reflect.ValueOf(expected)
-	if expectedVal.Kind() == reflect.Ptr {
+	if expectedVal.Kind() == reflect.Pointer {
 		expectedVal = expectedVal.Elem()
 	}
 
 	actualVal := reflect.ValueOf(actual)
-	if actualVal.Kind() == reflect.Ptr {
+	if actualVal.Kind() == reflect.Pointer {
 		actualVal = actualVal.Elem()
 	}
 
@@ -78,12 +76,7 @@ func AssertEqualExceptTime(t *testing.T, expected, actual interface{}) {
 		expectedField := expectedVal.Field(i)
 		actualField := actualVal.Field(i)
 
-		assert.Equal(
-			t,
-			expectedField.Interface(),
-			actualField.Interface(),
-			fmt.Sprintf("field %s should be equal", field.Name),
-		)
+		assert.Equal(t, expectedField.Interface(), actualField.Interface(), "field %s should be equal", field.Name)
 	}
 }
 
@@ -92,10 +85,6 @@ func AssertStringContains(t *testing.T, s string, substrings ...string) {
 	t.Helper()
 
 	for _, sub := range substrings {
-		assert.True(
-			t,
-			strings.Contains(s, sub),
-			fmt.Sprintf("expected string to contain '%s', but it didn't: %s", sub, s),
-		)
+		assert.Contains(t, s, sub)
 	}
 }

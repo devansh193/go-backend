@@ -23,6 +23,21 @@ tasks:
     cmds:
     - go run ./cmd/api
 
+  up:
+    desc: start Postgres, Redis and the API in Docker, rebuilding the API image
+    cmds:
+    - docker compose -f docker/docker-compose.yml up -d --build
+
+  down:
+    desc: stop the Docker stack (data stays in its volumes)
+    cmds:
+    - docker compose -f docker/docker-compose.yml down
+
+  logs:
+    desc: follow the API's logs (local OTPs show up here)
+    cmds:
+    - docker compose -f docker/docker-compose.yml logs -f api
+
   migrations:new:
     desc: create a new database migration
     vars:

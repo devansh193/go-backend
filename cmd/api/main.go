@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	"reet/backend/internal/config"
@@ -57,7 +58,8 @@ func main() {
 	// Setup HTTP server
 	srv.SetupHTTPServer(r)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	// Cloud Run (and docker stop) sends SIGTERM, then kills the instance 10 seconds later.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	// Back-in-stock alerts and abandoned-bag reminders.
 	go services.Notices.Run(ctx, 15*time.Minute)

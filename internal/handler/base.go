@@ -77,7 +77,8 @@ type FileResponseHandler struct {
 }
 
 func (h FileResponseHandler) Handle(c echo.Context, result interface{}) error {
-	data := result.([]byte)
+	// HandleFile handlers return []byte.
+	data, _ := result.([]byte)
 	if h.filename != "" { // no filename: show inline (printable HTML)
 		c.Response().Header().Set("Content-Disposition", "attachment; filename="+h.filename)
 	}
@@ -214,7 +215,7 @@ func handleRequest[Req validation.Validatable](
 // it is shared by all concurrent requests.
 func newRequest[Req any](template Req) Req {
 	t := reflect.TypeOf(template)
-	if t != nil && t.Kind() == reflect.Ptr {
+	if t != nil && t.Kind() == reflect.Pointer {
 		if fresh, ok := reflect.New(t.Elem()).Interface().(Req); ok {
 			return fresh
 		}

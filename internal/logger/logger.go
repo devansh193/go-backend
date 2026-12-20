@@ -81,14 +81,14 @@ func NewLoggerWithService(cfg *config.ObservabilityConfig, loggerService *Logger
 
 	// Don't set global level - let each logger have its own level
 	zerolog.TimeFieldFormat = "2006-01-02 15:04:05"
-	zerolog.ErrorStackMarshaler = pkgerrors.MarshalStack
+	zerolog.ErrorStackMarshaler = pkgerrors.MarshalStack //nolint:reassign // zerolog is configured through package variables
 
 	var writer io.Writer
 
 	// Setup base writer
 	var baseWriter io.Writer
-	if cfg.IsProduction() && cfg.Logging.Format == "json" {
-		// In production, write to stdout
+	if cfg.Logging.Format == "json" {
+		// JSON lines on stdout (Cloud Logging parses them), staging included
 		baseWriter = os.Stdout
 
 		// Wrap with New Relic zerologWriter for log forwarding in production
