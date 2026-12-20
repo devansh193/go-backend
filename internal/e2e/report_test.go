@@ -112,7 +112,7 @@ func TestDashboardReportsAndGSTExports(t *testing.T) {
 	assert.Equal(t, (delhi.TotalPaise+blr.TotalPaise)/2, dash.Today.AvgOrderPaise)
 	assert.Len(t, dash.Daily, 30)
 	assert.Equal(t, 2, dash.Daily[29].Orders)
-	assert.Equal(t, 50.0, dash.RTORatePct, "one delivered, one RTO")
+	assert.InDelta(t, 50.0, dash.RTORatePct, 0.01, "one delivered, one RTO")
 	assert.Zero(t, dash.Queues["refundsDue"])
 
 	// Reports: managers only.
@@ -126,9 +126,9 @@ func TestDashboardReportsAndGSTExports(t *testing.T) {
 	rec = a.do(call{method: http.MethodGet, path: "/api/v1/admin/reports/sales", token: mgr})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	sales := decode[map[string]any](t, rec)["totals"].(map[string]any)
-	assert.Equal(t, 2.0, sales["orders"])
-	assert.Equal(t, 3.0, sales["units"])
-	assert.Equal(t, 1.0, sales["cancelled"])
+	assert.InDelta(t, 2.0, sales["orders"], 0)
+	assert.InDelta(t, 3.0, sales["units"], 0)
+	assert.InDelta(t, 1.0, sales["cancelled"], 0)
 
 	rec = a.do(call{method: http.MethodGet, path: "/api/v1/admin/reports/products", token: mgr})
 	products := decode[struct {
@@ -142,12 +142,12 @@ func TestDashboardReportsAndGSTExports(t *testing.T) {
 	require.Len(t, products, 2)
 	assert.Equal(t, "Silk Saree", products[0].Name, "most revenue first")
 	assert.Equal(t, 2, products[1].Units)
-	assert.Equal(t, 50.0, products[1].ReturnRatePct)
+	assert.InDelta(t, 50.0, products[1].ReturnRatePct, 0.01)
 
 	rec = a.do(call{method: http.MethodGet, path: "/api/v1/admin/reports/returns", token: mgr})
 	returns := decode[map[string]any](t, rec)
-	assert.Equal(t, 1.0, returns["unitsReturned"])
-	assert.Equal(t, float64(ret.RefundAmountPaise), returns["refundedPaise"])
+	assert.InDelta(t, 1.0, returns["unitsReturned"], 0)
+	assert.InDelta(t, float64(ret.RefundAmountPaise), returns["refundedPaise"], 0)
 	assert.InDelta(t, 33.3, returns["returnRatePct"], 0.01)
 
 	rec = a.do(call{method: http.MethodGet, path: "/api/v1/admin/reports/rto", token: mgr})
@@ -166,7 +166,7 @@ func TestDashboardReportsAndGSTExports(t *testing.T) {
 	assert.Equal(t, 2, rto.Total.Shipped)
 	require.Len(t, rto.ByCourier, 1)
 	assert.Equal(t, "Delhivery", rto.ByCourier[0].Key)
-	assert.Equal(t, 50.0, rto.ByCourier[0].RatePct)
+	assert.InDelta(t, 50.0, rto.ByCourier[0].RatePct, 0.01)
 	assert.Equal(t, "560001", rto.ByPincode[0].Key, "worst pincode first")
 	assert.Equal(t, "Bengaluru, Karnataka", *rto.ByPincode[0].Place)
 
@@ -235,7 +235,7 @@ func TestCustomersAndAuditLog(t *testing.T) {
 	byName := list(ops, "?q=asha")
 	require.Len(t, byName, 1)
 	assert.Equal(t, phone[:3]+"XXXXXX"+phone[len(phone)-4:], byName[0]["phone"], "masked for order_ops")
-	assert.Equal(t, 1.0, byName[0]["orders"])
+	assert.InDelta(t, 1.0, byName[0]["orders"], 0)
 	byPhone := list(mgr, "?q="+phone[len(phone)-6:])
 	require.Len(t, byPhone, 1)
 	assert.Equal(t, phone, byPhone[0]["phone"])
