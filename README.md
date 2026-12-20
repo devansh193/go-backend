@@ -6,28 +6,45 @@ Layers: `handler` → `service` → `repository` → `model`, one file per domai
 
 ## Local setup
 
-Postgres 17 and Redis 7 run in Docker ([docker-compose.yml](docker-compose.yml)). Start Docker Desktop, then:
+Everything Docker lives in [docker/](docker/): the [Dockerfile](docker/Dockerfile) and a [Compose file](docker/docker-compose.yml) with Postgres 17, Redis 7 and the API.
+
+1. Create your `.env`:
+
+   ```bash
+   cp .env.sample .env
+   ```
+
+2. In `.env`, set:
+   - `REET_AUTH.SECRET_KEY` (`openssl rand -base64 48`)
+   - `REET_AUTH.ENCRYPTION_KEY` (`openssl rand -hex 32`)
+
+   The database settings in `.env.sample` already match the containers (user and password `postgres`, database `reet`).
+
+3. Start Docker Desktop, then bring everything up with one command:
+
+   ```bash
+   docker compose -f docker/docker-compose.yml up -d --build
+   ```
+
+   `task up` does the same.
+
+Migrations run when the API starts. The ports, all on localhost:
+- **API:** `localhost:8080`, with the reference at `/docs`.
+- **Postgres:** `localhost:5433`.
+- **Redis:** `localhost:6380`.
+
+A Postgres or Redis already installed on your machine can keep its usual ports. To change the host ports, set `REET_API_PORT`, `REET_PG_PORT` or `REET_REDIS_PORT` when running Compose. If you change the Postgres or Redis ports, match them in `.env` too, for `go run`.
+
+In `local` env with no MSG91 key, OTPs are printed to the API log instead of being sent. Follow the log with `task logs`, or `docker compose -f docker/docker-compose.yml logs -f api`.
+
+To run the API from source instead, start only the databases, then run the server:
 
 ```bash
-docker compose up -d
-cp .env.sample .env
-```
-
-The containers listen on `localhost:5433` (Postgres) and `localhost:6380` (Redis), so a Postgres or Redis already installed on your machine can keep its usual ports. To use other host ports, set `REET_PG_PORT` / `REET_REDIS_PORT` when running `docker compose` and match them in `.env`. Data lives in Docker volumes and survives `docker compose down`; `docker compose down -v` wipes it. Open a SQL shell with `docker compose exec postgres psql -U postgres -d reet`.
-
-In `.env`, set:
-- `REET_AUTH.SECRET_KEY` (`openssl rand -base64 48`)
-- `REET_AUTH.ENCRYPTION_KEY` (`openssl rand -hex 32`)
-
-The database settings in `.env.sample` already match the containers (user and password `postgres`, database `reet`).
-
-Then start the server:
-
-```bash
+docker compose -f docker/docker-compose.yml up -d postgres redis
 go run ./cmd/api
 ```
 
-Migrations run at startup. In `local` env with no MSG91 key, OTPs are printed to the server log instead of being sent.
+Data lives in Docker volumes and survives `task down`. `docker compose -f docker/docker-compose.yml down -v` wipes it. Open a SQL shell with `docker compose -f docker/docker-compose.yml exec postgres psql -U postgres -d reet`.
 
 ### Pincodes
 
@@ -140,7 +157,7 @@ From then on, staff log in with phone OTP followed by TOTP. Every `/admin` route
 
 Tests create a throwaway database and drive the real Echo router.
 
-With Docker running, each test package starts its own Postgres container. Redis comes from `docker compose up -d` (`localhost:6380`, or set `REET_TEST_REDIS_ADDR`):
+With Docker running, each test package starts its own Postgres container. Redis comes from the compose stack (`localhost:6380`, or set `REET_TEST_REDIS_ADDR`):
 
 ```bash
 go test ./...
@@ -171,10 +188,16 @@ go test ./internal/router -run TestOpenAPISpec -update
 
 `go test ./...` fails while the committed spec is out of date.
 
+## Deploying
+
+CI runs on every pull request. Pushes to `dev` deploy staging and pushes to `master` deploy production, on Google Cloud Run. Each deploy starts the new version with no traffic, smoke-tests it, and only then switches traffic over; it switches back if the new version turns unhealthy.
+
+Setup and rules: [deploy/README.md](deploy/README.md). The main rule: **migrations must work with the code that is already live**, because the new version migrates the database before the old one stops serving.
+
 ## Testing with Postman
 
-1. Start Postgres and Redis: `docker compose up -d`.
-2. Start the API with `go run ./cmd/api` and keep that terminal visible. In `local` env, OTPs show up there as `otp=123456`.
+1. Start everything with `task up` (or the `docker compose` command in [Local setup](#local-setup)), then run `task logs` and keep that terminal visible. In `local` env, OTPs show up there as `otp=123456`.
+2. Or start only Postgres and Redis and run the API with `go run ./cmd/api`. The OTPs then show up in that terminal.
 3. Make sure the test pincode exists (checkout needs a serviceable pincode):
 
    ```sql

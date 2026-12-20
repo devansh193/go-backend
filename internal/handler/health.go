@@ -36,7 +36,7 @@ func (h *HealthHandler) CheckHealth(c echo.Context) error {
 		"checks":      make(map[string]interface{}),
 	}
 
-	checks := response["checks"].(map[string]interface{})
+	checks, _ := response["checks"].(map[string]interface{})
 	isHealthy := true
 
 	// Check database connectivity

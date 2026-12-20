@@ -11,7 +11,7 @@ import (
 func TestSearchTSQuery(t *testing.T) {
 	assert.Equal(t, "(kurti:* | kurta:*) & (cotton:*)", searchTSQuery("Kurti, cotton!"))
 	assert.Equal(t, "(red:*)", searchTSQuery("a red ' & | !"), "operators and 1-letter words dropped")
-	assert.Equal(t, "", searchTSQuery("  ' : "))
+	assert.Empty(t, searchTSQuery("  ' : "))
 }
 
 func TestSortSizes(t *testing.T) {

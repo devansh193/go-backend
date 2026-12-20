@@ -277,9 +277,9 @@ func TestProductCSVImport(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"haldi"`)
 	assert.Contains(t, rec.Body.String(), `"pricePaise":199950`)
-	assert.Equal(t, 2, len(decode[struct {
+	assert.Len(t, decode[struct {
 		Images []any `json:"images"`
-	}](t, rec).Images), "image URLs deduped")
+	}](t, rec).Images, 2, "image URLs deduped")
 
 	// Stock-only sheet: stock replaced, blank status keeps the product live.
 	rec = a.upload("/api/v1/admin/products/import", tok,

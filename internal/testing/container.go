@@ -216,7 +216,7 @@ func setupLocalTestDB(t *testing.T, adminDSN string) (*TestDB, func()) {
 	return &TestDB{Pool: db.Pool, Config: cfg}, func() { db.Pool.Close() }
 }
 
-// testRedisAddr is REET_TEST_REDIS_ADDR, or localhost:6380 (the docker compose Redis).
+// testRedisAddr is REET_TEST_REDIS_ADDR, or localhost:6380 (Redis from docker/docker-compose.yml).
 func testRedisAddr() string {
 	if addr := os.Getenv("REET_TEST_REDIS_ADDR"); addr != "" {
 		return addr

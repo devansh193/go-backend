@@ -30,7 +30,7 @@ func TestPresignImage(t *testing.T) {
 	assert.Contains(t, string(policy), `"$Content-Type","image/webp"`)
 
 	_, err = c.PresignImage(context.Background(), "products", "image/gif")
-	assert.Error(t, err)
+	require.Error(t, err)
 	_, err = New(config.StorageConfig{}).PresignImage(context.Background(), "products", "image/png")
 	assert.ErrorIs(t, err, ErrNotConfigured)
 }
