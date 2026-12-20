@@ -44,6 +44,7 @@ func (j *JobService) Start() error {
 	mux.HandleFunc(TaskWelcome, j.handleWelcomeEmailTask)
 	mux.HandleFunc(TaskSMS, j.handleSMSTask)
 	mux.HandleFunc(TaskOrderEmail, j.handleOrderEmailTask)
+	mux.HandleFunc(TaskNoticeEmail, j.handleNoticeEmailTask)
 
 	j.logger.Info().Msg("Starting background job server")
 	if err := j.server.Start(mux); err != nil {

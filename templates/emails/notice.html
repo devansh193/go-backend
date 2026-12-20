@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html>
+  <body style="font-family: Arial, sans-serif; color: #222; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <p>Hi {{if .Name}}{{.Name}}{{else}}there{{end}},</p>
+    <p>{{.Body}}</p>
+    {{if .Link}}<p><a href="{{.Link}}">{{.LinkText}}</a></p>{{end}}
+    <p>Team Reet</p>
+    {{if .Footer}}<p style="color: #777; font-size: 12px;">{{.Footer}}</p>{{end}}
+  </body>
+</html>

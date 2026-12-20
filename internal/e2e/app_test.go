@@ -42,6 +42,7 @@ type app struct {
 	mu      sync.Mutex
 	otps    map[string]string
 	notices []service.OrderNotice
+	sent    []service.Message // back in stock, bag reminders, complaints
 }
 
 func newApp(t *testing.T) *app {
@@ -66,6 +67,11 @@ func newApp(t *testing.T) *app {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		a.notices = append(a.notices, n)
+	}
+	services.Notices.Send = func(_ context.Context, m service.Message) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.sent = append(a.sent, m)
 	}
 	a.e = router.NewRouter(srv, handler.NewHandlers(srv, services), repos)
 	return a

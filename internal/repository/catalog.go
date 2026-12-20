@@ -299,6 +299,7 @@ type ProductFilter struct {
 	Attrs        map[string][]string
 	InStock      bool
 	WishlistOf   *uuid.UUID // only products this user saved
+	Collection   string     // only products in this active collection (slug)
 	Sort         string
 	Limit        int
 	Offset       int
@@ -328,6 +329,10 @@ func productWhere(f ProductFilter, a *sqlArgs) string {
 	}
 	if f.WishlistOf != nil {
 		where = append(where, "p.id IN (SELECT product_id FROM wishlist_items WHERE user_id = "+a.add(*f.WishlistOf)+")")
+	}
+	if f.Collection != "" {
+		where = append(where, "p.id IN (SELECT cp.product_id FROM collection_products cp JOIN collections c ON c.id = cp.collection_id "+
+			"WHERE c.slug = "+a.add(f.Collection)+" AND c.is_active)")
 	}
 	keys := make([]string, 0, len(f.Attrs))
 	for k := range f.Attrs {
@@ -382,6 +387,9 @@ func (r *CatalogRepository) ListProductCards(ctx context.Context, f ProductFilte
 		order = "m.max_discount DESC"
 	case "popular":
 		order = "p.sold_count DESC, p.rating_avg DESC"
+	case "featured": // the order staff set in the collection
+		order = "(SELECT cp.position FROM collection_products cp JOIN collections c ON c.id = cp.collection_id " +
+			"WHERE c.slug = " + a.add(f.Collection) + " AND cp.product_id = p.id)"
 	case "relevance":
 		if tsq := searchTSQuery(f.Q); tsq != "" {
 			order = "ts_rank(p.search_vector, to_tsquery('english', " + a.add(tsq) + ")) + word_similarity(" +
@@ -415,7 +423,7 @@ func (r *CatalogRepository) ListProductCards(ctx context.Context, f ProductFilte
 // Facets lists filter options for the products matching category and search text.
 func (r *CatalogRepository) Facets(ctx context.Context, f ProductFilter) (*model.Facets, error) {
 	var a sqlArgs
-	pw := productWhere(ProductFilter{Q: f.Q, CategorySlug: f.CategorySlug}, &a)
+	pw := productWhere(ProductFilter{Q: f.Q, CategorySlug: f.CategorySlug, Collection: f.Collection}, &a)
 	out := &model.Facets{Attributes: map[string][]model.FacetValue{}}
 
 	variantFacet := func(col string) ([]model.FacetValue, error) {

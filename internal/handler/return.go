@@ -98,14 +98,20 @@ func (h *ReturnHandler) CreditNote(c echo.Context, req *IDRequest) ([]byte, erro
 
 type PhotoPresignRequest struct {
 	ContentType string `json:"contentType" validate:"required,oneof=image/jpeg image/png image/webp"`
+	Purpose     string `json:"purpose" validate:"omitempty,oneof=returns reviews"` // default returns
 }
 
-func (r *PhotoPresignRequest) Validate() error { return validation.Struct(r) }
+func (r *PhotoPresignRequest) Validate() error {
+	if r.Purpose == "" {
+		r.Purpose = "returns"
+	}
+	return validation.Struct(r)
+}
 
-// PresignPhoto returns a one-time form for uploading a return photo straight to storage (JPEG,
-// PNG or WebP, up to 5 MB). Send the returned publicUrl in the return request's photos.
+// PresignPhoto returns a one-time form for uploading a return or review photo straight to storage
+// (JPEG, PNG or WebP, up to 5 MB). Send the returned publicUrl in the return's or review's photos.
 func (h *ReturnHandler) PresignPhoto(c echo.Context, req *PhotoPresignRequest) (*storage.Upload, error) {
-	return h.catalog.PresignImage(c.Request().Context(), "returns", req.ContentType)
+	return h.catalog.PresignImage(c.Request().Context(), req.Purpose, req.ContentType)
 }
 
 // ---- admin ----

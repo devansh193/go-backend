@@ -36,7 +36,8 @@ type ListProductsRequest struct {
 	MaxPrice    int64    `query:"maxPrice" validate:"min=0"`
 	MinDiscount int      `query:"minDiscount" validate:"min=0,max=95"`
 	InStock     bool     `query:"inStock"`
-	Sort        string   `query:"sort" validate:"omitempty,oneof=relevance new price_asc price_desc discount popular"`
+	Collection  string   `query:"collection" validate:"omitempty,slug,max=100"`
+	Sort        string   `query:"sort" validate:"omitempty,oneof=relevance new price_asc price_desc discount popular featured"` // featured: a collection's own order, its default
 	Page        int      `query:"page" validate:"min=0,max=1000"`
 	Limit       int      `query:"limit" validate:"min=0,max=60"`
 }
@@ -79,7 +80,7 @@ func (r *ListProductsRequest) filter(c echo.Context) repository.ProductFilter {
 	return repository.ProductFilter{
 		Q: strings.TrimSpace(r.Q), CategorySlug: r.Category, Sizes: r.Size, Colors: r.Color,
 		MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, MinDiscount: r.MinDiscount, InStock: r.InStock,
-		Attrs: attrFilters(c), Sort: r.Sort,
+		Attrs: attrFilters(c), Sort: r.Sort, Collection: r.Collection,
 	}
 }
 
