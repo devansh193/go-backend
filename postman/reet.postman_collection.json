@@ -143,6 +143,10 @@
     {
       "key": "grievanceId",
       "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
     }
   ],
   "item": [
@@ -2382,7 +2386,7 @@
                 }
               }
             },
-            "description": "Reasons: size_too_small, size_too_large, damaged, wrong_item, not_as_described, quality, changed_mind. The refund is what the pieces were paid for (coupon and GST included); shipping and COD fees are not refunded. Photos: upload with Extras > Return photo upload form, then send their publicUrl values."
+            "description": "Reasons: size_too_small, size_too_large, damaged, wrong_item, not_as_described, quality, changed_mind. The refund is what the pieces were paid for (coupon and GST included); shipping and COD fees are not refunded. Photos: upload with Extras > Photo upload form, then send their publicUrl values."
           },
           "response": [],
           "event": [
@@ -2974,7 +2978,7 @@
                 }
               }
             },
-            "description": "Only for products delivered to you, once. fit: runs_small, true_to_size or runs_large. Photos: Extras > Return photo upload form with purpose reviews."
+            "description": "Only for products delivered to you, once. fit: runs_small, true_to_size or runs_large. Photos: Extras > Photo upload form with purpose reviews."
           },
           "response": [],
           "event": [
@@ -3672,7 +3676,472 @@
       ]
     },
     {
-      "name": "12 · Session",
+      "name": "12 · Reports & customers (admin)",
+      "description": "Dashboard, reports, GST exports for your CA, customers and the audit log.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            },
+            "description": "Sales for today, 7 and 30 days (orders placed, without cancelled orders), a 30-day daily series, work waiting in each queue and the 30-day RTO rate. Any staff role."
+          },
+          "response": []
+        },
+        {
+          "name": "Sales report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "Per IST day: orders, units, MRP, discounts, fees, GST, totals and cancellations. Store managers and super admins."
+          },
+          "response": []
+        },
+        {
+          "name": "Product report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "Top 200 products by revenue, with units asked back in returns and current stock."
+          },
+          "response": []
+        },
+        {
+          "name": "Return report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "returns"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "Returns and exchanges by reason, return rate (units asked back / units sold) and refunds paid."
+          },
+          "response": []
+        },
+        {
+          "name": "RTO report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/rto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "rto"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "Orders shipped in the period that came back undelivered, by courier and for the 50 worst pincodes."
+          },
+          "response": []
+        },
+        {
+          "name": "Sales register (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports/sales-register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports",
+                "sales-register"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "CSV download (Send and Download, or Save Response). Amounts in rupees. Tick from/to in Params for another period (at most a year). One row per invoice line, shipping and COD fees included."
+          },
+          "response": []
+        },
+        {
+          "name": "GSTR-1 B2CS (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports/gstr1-b2cs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports",
+                "gstr1-b2cs"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "CSV download (Send and Download, or Save Response). Amounts in rupees. Tick from/to in Params for another period (at most a year). GST offline tool b2cs layout: taxable value by place of supply and rate, net of credit notes."
+          },
+          "response": []
+        },
+        {
+          "name": "HSN summary (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports/hsn-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports",
+                "hsn-summary"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "CSV download (Send and Download, or Save Response). Amounts in rupees. Tick from/to in Params for another period (at most a year). GST offline tool hsn layout, net of credit notes."
+          },
+          "response": []
+        },
+        {
+          "name": "Credit-note register (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports/credit-notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports",
+                "credit-notes"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "CSV download (Send and Download, or Save Response). Amounts in rupees. Tick from/to in Params for another period (at most a year). One row per returned line, with the invoice it reduces."
+          },
+          "response": []
+        },
+        {
+          "name": "Find customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers?q={{customerPhone}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{customerPhone}}",
+                  "description": "phone digits, name or email"
+                },
+                {
+                  "key": "blocked",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "spent",
+                  "disabled": true,
+                  "description": "recent (default), spent, orders, rto"
+                }
+              ]
+            },
+            "description": "Order count, delivered spend, RTO count and last order. order_ops see phone numbers masked (+91XXXXXX3210)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const r = pm.response.json();",
+                  "  if (r.data.length) pm.collectionVariables.set('customerId', r.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Addresses, last 20 orders, returns, open complaints and staff notes."
+          },
+          "response": []
+        },
+        {
+          "name": "Add staff note",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffNotes\": \"Prefers a call after 6 pm\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send isBlocked: true to block: the customer is signed out everywhere and can't log in or order. isBlocked: false unblocks. staffNotes: \"\" clears the notes."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit-logs?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "method",
+                  "value": "PATCH",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "/customers/",
+                  "disabled": true,
+                  "description": "part of the path"
+                },
+                {
+                  "key": "actorId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-04-01",
+                  "disabled": true,
+                  "description": "IST date; default the 1st of this month"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-04-30",
+                  "disabled": true,
+                  "description": "IST date, inclusive; default today"
+                }
+              ]
+            },
+            "description": "Every change staff made through the admin API, newest first, with who made it and the request body. Super admins only."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13 · Session",
       "description": "Refresh and logout act on whoever logged in last (one refresh cookie per host in Postman).",
       "auth": {
         "type": "noauth"
@@ -3731,7 +4200,7 @@
       ]
     },
     {
-      "name": "13 · Extras",
+      "name": "14 · Extras",
       "description": "Uploads and cleanup calls. Not part of the main run.",
       "auth": {
         "type": "bearer",

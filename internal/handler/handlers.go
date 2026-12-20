@@ -17,6 +17,7 @@ type Handlers struct {
 	Reviews    *ReviewHandler
 	Content    *ContentHandler
 	Grievances *GrievanceHandler
+	Reports    *ReportHandler
 }
 
 func NewHandlers(s *server.Server, services *service.Services) *Handlers {
@@ -33,5 +34,6 @@ func NewHandlers(s *server.Server, services *service.Services) *Handlers {
 		Reviews:    reviews,
 		Content:    content,
 		Grievances: grievances,
+		Reports:    NewReportHandler(s, services),
 	}
 }

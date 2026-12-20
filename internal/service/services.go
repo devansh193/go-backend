@@ -20,6 +20,7 @@ type Services struct {
 	Content    *ContentService
 	Notices    *NoticeService
 	Grievances *GrievanceService
+	Reports    *ReportService
 	Job        *job.JobService
 }
 
@@ -49,5 +50,6 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 		Content:    &ContentService{server: s, repos: repos},
 		Notices:    notices,
 		Grievances: &GrievanceService{server: s, repos: repos, notices: notices},
+		Reports:    &ReportService{server: s, repos: repos},
 	}, nil
 }
