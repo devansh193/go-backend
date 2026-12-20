@@ -25,6 +25,8 @@ type Config struct {
 
 type Primary struct {
 	Env string `koanf:"env" validate:"required"`
+	// StorefrontURL (e.g. https://reet.in) is used for links in emails; empty sends no links.
+	StorefrontURL string `koanf:"storefront_url"`
 }
 
 type ServerConfig struct {
@@ -64,6 +66,12 @@ type SMSConfig struct {
 	// OrderStatusTemplateID is a DLT template with variables order and status,
 	// e.g. "Your Reet order ##order## is ##status##." Empty skips order SMS.
 	OrderStatusTemplateID string `koanf:"order_status_template_id"`
+	// Variables product and size, e.g. "##product## in size ##size## is back in stock at Reet."
+	BackInStockTemplateID string `koanf:"back_in_stock_template_id"`
+	// Variable items, e.g. "You left ##items## items in your Reet bag." Promotional: sent 10am to 9pm only.
+	CartReminderTemplateID string `koanf:"cart_reminder_template_id"`
+	// Variables ticket and status, e.g. "Your Reet complaint ##ticket## is ##status##."
+	GrievanceTemplateID string `koanf:"grievance_template_id"`
 }
 
 // StorageConfig is any S3-compatible bucket (AWS S3 ap-south-1, Cloudflare R2, ...).

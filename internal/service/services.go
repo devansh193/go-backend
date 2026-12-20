@@ -7,16 +7,20 @@ import (
 )
 
 type Services struct {
-	Auth     *AuthService
-	Users    *UserService
-	Pincodes *PincodeService
-	Catalog  *CatalogService
-	Settings *SettingsService
-	Coupons  *CouponService
-	Shop     *ShopService
-	Orders   *OrderService
-	Returns  *ReturnService
-	Job      *job.JobService
+	Auth       *AuthService
+	Users      *UserService
+	Pincodes   *PincodeService
+	Catalog    *CatalogService
+	Settings   *SettingsService
+	Coupons    *CouponService
+	Shop       *ShopService
+	Orders     *OrderService
+	Returns    *ReturnService
+	Reviews    *ReviewService
+	Content    *ContentService
+	Notices    *NoticeService
+	Grievances *GrievanceService
+	Job        *job.JobService
 }
 
 func NewServices(s *server.Server, repos *repository.Repositories) (*Services, error) {
@@ -29,16 +33,21 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 	users := NewUserService(s, repos)
 	shop := &ShopService{server: s, repos: repos, settings: settings, catalog: catalog}
 	orders := NewOrderService(s, repos, shop, users, settings)
+	notices := NewNoticeService(s, repos)
 	return &Services{
-		Job:      s.Job,
-		Auth:     auth,
-		Users:    users,
-		Pincodes: NewPincodeService(repos),
-		Catalog:  catalog,
-		Settings: settings,
-		Coupons:  &CouponService{repo: repos.Coupons},
-		Shop:     shop,
-		Orders:   orders,
-		Returns:  NewReturnService(s, repos, orders, settings),
+		Job:        s.Job,
+		Auth:       auth,
+		Users:      users,
+		Pincodes:   NewPincodeService(repos),
+		Catalog:    catalog,
+		Settings:   settings,
+		Coupons:    &CouponService{repo: repos.Coupons},
+		Shop:       shop,
+		Orders:     orders,
+		Returns:    NewReturnService(s, repos, orders, settings),
+		Reviews:    &ReviewService{server: s, repos: repos},
+		Content:    &ContentService{server: s, repos: repos},
+		Notices:    notices,
+		Grievances: &GrievanceService{server: s, repos: repos, notices: notices},
 	}, nil
 }

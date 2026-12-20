@@ -99,18 +99,22 @@ var statusCodes = map[string]int{
 
 // Tags in display order, by route file: public tag, admin tag.
 var fileTags = map[string][2]string{
-	"system.go":  {"System", "System"},
-	"auth.go":    {"Auth", "Auth"},
-	"user.go":    {"Account", "Admin: users & pincodes"},
-	"catalog.go": {"Catalog", "Admin: catalog"},
-	"shop.go":    {"Shop", "Admin: coupons & settings"},
-	"order.go":   {"Orders", "Admin: orders"},
-	"return.go":  {"Returns", "Admin: returns"},
+	"system.go":    {"System", "System"},
+	"auth.go":      {"Auth", "Auth"},
+	"user.go":      {"Account", "Admin: users & pincodes"},
+	"catalog.go":   {"Catalog", "Admin: catalog"},
+	"shop.go":      {"Shop", "Admin: coupons & settings"},
+	"order.go":     {"Orders", "Admin: orders"},
+	"return.go":    {"Returns", "Admin: returns"},
+	"review.go":    {"Reviews & stock alerts", "Admin: reviews"},
+	"content.go":   {"Content", "Admin: content"},
+	"grievance.go": {"Grievances", "Admin: grievances"},
 }
 
 var tagOrder = []string{
-	"System", "Auth", "Account", "Catalog", "Shop", "Orders", "Returns",
+	"System", "Auth", "Account", "Catalog", "Shop", "Orders", "Returns", "Reviews & stock alerts", "Content", "Grievances",
 	"Admin: users & pincodes", "Admin: catalog", "Admin: coupons & settings", "Admin: orders", "Admin: returns",
+	"Admin: reviews", "Admin: content", "Admin: grievances",
 }
 
 type route struct {
@@ -674,6 +678,8 @@ func (g *schemaGen) validated(s map[string]any, tag string) (map[string]any, boo
 			target["format"] = "uri"
 		case "uuid":
 			target["format"] = "uuid"
+		case "unique":
+			target["uniqueItems"] = true
 		case "numeric":
 			target["pattern"] = `^[0-9]+$`
 		case "alphanum":

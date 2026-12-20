@@ -59,6 +59,9 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 
+	// Back-in-stock alerts and abandoned-bag reminders.
+	go services.Notices.Run(ctx, 15*time.Minute)
+
 	// Start server
 	go func() {
 		if err = srv.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {

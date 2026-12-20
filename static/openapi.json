@@ -356,6 +356,148 @@
         },
         "type": "object"
       },
+      "AdminReview": {
+        "description": "AdminReview adds what moderators need.",
+        "properties": {
+          "authorName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "fit": {
+            "description": "runs_small, true_to_size, runs_large",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "sizeBought": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Banner": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "linkUrl": {
+            "type": "string"
+          },
+          "mobileImageUrl": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BannerRequest": {
+        "properties": {
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "imageUrl": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "linkUrl": {
+            "description": "a storefront path like /collections/wedding, or a full URL",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "mobileImageUrl": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "imageUrl"
+        ],
+        "type": "object"
+      },
       "Breadcrumb": {
         "properties": {
           "name": {
@@ -515,6 +657,103 @@
         },
         "type": "object"
       },
+      "Collection": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "productCount": {
+            "type": "integer"
+          },
+          "productIds": {
+            "description": "admin only, in display order",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "showOnHome": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CollectionRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "imageUrl": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "productIds": {
+            "description": "in display order; omit to keep the current list",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "showOnHome": {
+            "type": "boolean"
+          },
+          "slug": {
+            "maxLength": 100,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "type": "object"
+      },
       "Coupon": {
         "properties": {
           "categoryId": {
@@ -656,6 +895,50 @@
         ],
         "type": "object"
       },
+      "CreateGrievanceRequest": {
+        "properties": {
+          "category": {
+            "enum": [
+              "order",
+              "delivery",
+              "return",
+              "refund",
+              "product",
+              "other"
+            ],
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 5000,
+            "minLength": 10,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "orderNumber": {
+            "maxLength": 20,
+            "type": "string"
+          },
+          "phone": {
+            "pattern": "^\\+91[6-9]\\d{9}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "category",
+          "message"
+        ],
+        "type": "object"
+      },
       "CreateReturnRequest": {
         "properties": {
           "comment": {
@@ -709,6 +992,45 @@
           "type",
           "reason",
           "items"
+        ],
+        "type": "object"
+      },
+      "CreateReviewRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "fit": {
+            "enum": [
+              "runs_small",
+              "true_to_size",
+              "runs_large"
+            ],
+            "type": "string"
+          },
+          "photos": {
+            "description": "publicUrl values from POST /uploads/presign with purpose reviews",
+            "items": {
+              "format": "uri",
+              "maxLength": 500,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "rating": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating"
         ],
         "type": "object"
       },
@@ -892,6 +1214,91 @@
         },
         "type": "object"
       },
+      "Grievance": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "staffNotes": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GrievanceStatus": {
+        "description": "GrievanceStatus is what the public tracking lookup shows.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "HTTPError": {
         "properties": {
           "action": {
@@ -920,6 +1327,78 @@
           },
           "status": {
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Home": {
+        "properties": {
+          "banners": {
+            "items": {
+              "$ref": "#/components/schemas/Banner"
+            },
+            "type": "array"
+          },
+          "collections": {
+            "items": {
+              "$ref": "#/components/schemas/HomeCollection"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "HomeCollection": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "productCount": {
+            "type": "integer"
+          },
+          "productIds": {
+            "description": "admin only, in display order",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            },
+            "type": "array"
+          },
+          "showOnHome": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "type": "object"
@@ -1003,12 +1482,36 @@
         },
         "type": "object"
       },
+      "ListResponseOfBanner": {
+        "description": "ListResponse wraps a list that is not paginated, so every collection has the same {\"data\": [...]} shape and paging or totals can be added later without breaking clients.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Banner"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ListResponseOfCategory": {
         "description": "ListResponse wraps a list that is not paginated, so every collection has the same {\"data\": [...]} shape and paging or totals can be added later without breaking clients.",
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/Category"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ListResponseOfCollection": {
+        "description": "ListResponse wraps a list that is not paginated, so every collection has the same {\"data\": [...]} shape and paging or totals can be added later without breaking clients.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Collection"
             },
             "type": "array"
           }
@@ -1033,6 +1536,18 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/LowStockItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ListResponseOfPage": {
+        "description": "ListResponse wraps a list that is not paginated, so every collection has the same {\"data\": [...]} shape and paging or totals can be added later without breaking clients.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Page"
             },
             "type": "array"
           }
@@ -1190,6 +1705,24 @@
       "MessageResponse": {
         "properties": {
           "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ModerateReviewRequest": {
+        "properties": {
+          "reply": {
+            "description": "\"\" removes the reply",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
             "type": "string"
           }
         },
@@ -1505,6 +2038,36 @@
         },
         "type": "object"
       },
+      "Page": {
+        "properties": {
+          "body": {
+            "description": "Markdown",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PaginatedResponseOfAdminOrderRow": {
         "properties": {
           "data": {
@@ -1533,6 +2096,52 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/AdminProductRow"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PaginatedResponseOfAdminReview": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AdminReview"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PaginatedResponseOfGrievance": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Grievance"
             },
             "type": "array"
           },
@@ -1627,6 +2236,14 @@
               "image/jpeg",
               "image/png",
               "image/webp"
+            ],
+            "type": "string"
+          },
+          "purpose": {
+            "description": "default returns",
+            "enum": [
+              "returns",
+              "reviews"
             ],
             "type": "string"
           }
@@ -2451,6 +3068,125 @@
         ],
         "type": "object"
       },
+      "Review": {
+        "description": "Review as shoppers see it: first name only.",
+        "properties": {
+          "authorName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fit": {
+            "description": "runs_small, true_to_size, runs_large",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rating": {
+            "type": "integer"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "sizeBought": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReviewPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Review"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReviewSummary"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ReviewSummary": {
+        "properties": {
+          "fit": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "runs_small / true_to_size / runs_large → count",
+            "type": "object"
+          },
+          "ratingAvg": {
+            "type": "number"
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "stars": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "\"1\"..\"5\" → count",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "SavePageRequest": {
+        "properties": {
+          "body": {
+            "description": "Markdown",
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "slug": {
+            "maxLength": 100,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
       "SendOTPRequest": {
         "properties": {
           "phone": {
@@ -2852,6 +3588,28 @@
         ],
         "type": "object"
       },
+      "UpdateGrievanceRequest": {
+        "properties": {
+          "resolution": {
+            "description": "sent to the customer",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "staffNotes": {
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateMeRequest": {
         "properties": {
           "email": {
@@ -3085,6 +3843,192 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/api/v1/admin/banners": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponseOfBanner"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists every banner, live or not, in display order",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "post": {
+        "description": "It shows on the home page while active and between startsAt and endsAt (either may be empty).\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Banner"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a banner, or replaces the one named in the path",
+        "tags": [
+          "Admin: content"
+        ]
+      }
+    },
+    "/api/v1/admin/banners/{id}": {
+      "delete": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deletes a banner",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "put": {
+        "description": "It shows on the home page while active and between startsAt and endsAt (either may be empty).\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Banner"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a banner, or replaces the one named in the path",
+        "tags": [
+          "Admin: content"
+        ]
+      }
+    },
     "/api/v1/admin/categories": {
       "get": {
         "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
@@ -3271,6 +4215,242 @@
         ]
       }
     },
+    "/api/v1/admin/collections": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponseOfCollection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists every collection with its product ids in display order",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "post": {
+        "description": "productIds sets its products in display order; archived or draft products in it are simply not shown.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a collection, or replaces the one named in the path",
+        "tags": [
+          "Admin: content"
+        ]
+      }
+    },
+    "/api/v1/admin/collections/{id}": {
+      "delete": {
+        "description": "Its products stay.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deletes a collection",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns one collection with its product ids in display order",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "put": {
+        "description": "productIds sets its products in display order; archived or draft products in it are simply not shown.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a collection, or replaces the one named in the path",
+        "tags": [
+          "Admin: content"
+        ]
+      }
+    },
     "/api/v1/admin/coupons": {
       "get": {
         "description": "Staff only, after TOTP. Roles: super_admin, store_manager.",
@@ -3411,6 +4591,204 @@
         "summary": "Creates a coupon, or replaces the one named in the path",
         "tags": [
           "Admin: coupons & settings"
+        ]
+      }
+    },
+    "/api/v1/admin/grievances": {
+      "get": {
+        "description": "overdue=true shows unresolved ones older than 25 days.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, order_ops.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "open",
+                "in_progress",
+                "resolved"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "complaint number, order number or phone",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponseOfGrievance"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists complaints oldest first, so the ones nearest the one-month deadline come first",
+        "tags": [
+          "Admin: grievances"
+        ]
+      }
+    },
+    "/api/v1/admin/grievances/{id}": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, order_ops.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grievance"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns one complaint with staff notes",
+        "tags": [
+          "Admin: grievances"
+        ]
+      },
+      "patch": {
+        "description": "Resolving needs a resolution, which the customer gets by SMS and email.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, order_ops.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGrievanceRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grievance"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Moves a complaint and records notes",
+        "tags": [
+          "Admin: grievances"
         ]
       }
     },
@@ -3938,6 +5316,192 @@
         "summary": "Moves an order to its next status: placed → confirmed → packed → shipped → out_for_delivery → delivered",
         "tags": [
           "Admin: orders"
+        ]
+      }
+    },
+    "/api/v1/admin/pages": {
+      "get": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponseOfPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists every page, published or not",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "post": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a page, or replaces the one named in the path",
+        "tags": [
+          "Admin: content"
+        ]
+      }
+    },
+    "/api/v1/admin/pages/{id}": {
+      "delete": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deletes a page",
+        "tags": [
+          "Admin: content"
+        ]
+      },
+      "put": {
+        "description": "Staff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a page, or replaces the one named in the path",
+        "tags": [
+          "Admin: content"
         ]
       }
     },
@@ -4621,6 +6185,155 @@
         "summary": "Moves a return: requested → approved or rejected; approved → pickup_scheduled (needs reverseCourier and reverseAwb) or straight to received when the customer sent it back; received → qc_passed or qc_failed",
         "tags": [
           "Admin: returns"
+        ]
+      }
+    },
+    "/api/v1/admin/reviews": {
+      "get": {
+        "description": "status=pending is the moderation queue, oldest first.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rating",
+            "schema": {
+              "maximum": 5,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponseOfAdminReview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists reviews in any status",
+        "tags": [
+          "Admin: reviews"
+        ]
+      }
+    },
+    "/api/v1/admin/reviews/{id}": {
+      "patch": {
+        "description": "The product's rating counts approved reviews only.\n\nStaff only, after TOTP. Roles: super_admin, store_manager, catalog_manager.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerateReviewRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Approves or rejects a review and/or sets the store's public reply",
+        "tags": [
+          "Admin: reviews"
         ]
       }
     },
@@ -5570,6 +7283,48 @@
         ]
       }
     },
+    "/api/v1/collections/{slug}": {
+      "get": {
+        "description": "Its products come from GET /products?collection=<slug>, with every filter and sort; the default sort is the order staff set.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "summary": "Returns an active collection",
+        "tags": [
+          "Content"
+        ]
+      }
+    },
     "/api/v1/coupons/available": {
       "get": {
         "responses": {
@@ -5590,6 +7345,122 @@
         "summary": "Lists live coupons that are marked to be shown to shoppers",
         "tags": [
           "Shop"
+        ]
+      }
+    },
+    "/api/v1/grievances": {
+      "post": {
+        "description": "The customer gets the complaint number by SMS and email at once; it is resolved within a month.\n\nRate limit: 5 per hour per IP.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGrievanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrievanceStatus"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "summary": "Files a complaint with the grievance officer (no login needed)",
+        "tags": [
+          "Grievances"
+        ]
+      }
+    },
+    "/api/v1/grievances/{number}": {
+      "get": {
+        "description": "phone must be the one it was filed with.\n\nRate limit: 30 per hour per IP.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": true,
+            "schema": {
+              "pattern": "^\\+91[6-9]\\d{9}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrievanceStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "summary": "Shows a complaint's status and resolution",
+        "tags": [
+          "Grievances"
+        ]
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "summary": "Returns the live banners and the home collections, each with up to 8 products",
+        "tags": [
+          "Content"
         ]
       }
     },
@@ -6163,6 +8034,48 @@
         ]
       }
     },
+    "/api/v1/pages/{slug}": {
+      "get": {
+        "description": "body is Markdown.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "summary": "Returns a published page (terms, privacy, shipping, returns, grievance...)",
+        "tags": [
+          "Content"
+        ]
+      }
+    },
     "/api/v1/pincodes/{pincode}": {
       "get": {
         "parameters": [
@@ -6284,6 +8197,16 @@
           },
           {
             "in": "query",
+            "name": "collection",
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "featured: a collection's own order, its default",
+            "in": "query",
             "name": "sort",
             "schema": {
               "enum": [
@@ -6292,7 +8215,8 @@
                 "price_asc",
                 "price_desc",
                 "discount",
-                "popular"
+                "popular",
+                "featured"
               ],
               "type": "string"
             }
@@ -6420,6 +8344,16 @@
           },
           {
             "in": "query",
+            "name": "collection",
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "featured: a collection's own order, its default",
+            "in": "query",
             "name": "sort",
             "schema": {
               "enum": [
@@ -6428,7 +8362,8 @@
                 "price_asc",
                 "price_desc",
                 "discount",
-                "popular"
+                "popular",
+                "featured"
               ],
               "type": "string"
             }
@@ -6514,6 +8449,140 @@
         "summary": "Returns one product with its variants and stock, images, size chart and legal details",
         "tags": [
           "Catalog"
+        ]
+      }
+    },
+    "/api/v1/products/{slug}/reviews": {
+      "get": {
+        "description": "Reviewers show by first name.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rating",
+            "schema": {
+              "maximum": 5,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "withPhotos",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "summary": "Returns a product's approved reviews, newest first, with the star and fit breakdown in summary",
+        "tags": [
+          "Reviews & stock alerts"
+        ]
+      },
+      "post": {
+        "description": "It shows once staff approve it. One review per customer per product; the size from their order is shown next to the fit.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReview"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reviews a product the customer has received",
+        "tags": [
+          "Reviews & stock alerts"
         ]
       }
     },
@@ -6728,7 +8797,7 @@
     },
     "/api/v1/uploads/presign": {
       "post": {
-        "description": "Send the returned publicUrl in the return request's photos.\n\nRate limit: 60 per hour per IP.",
+        "description": "Send the returned publicUrl in the return's or review's photos.\n\nRate limit: 60 per hour per IP.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6768,9 +8837,51 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Returns a one-time form for uploading a return photo straight to storage (JPEG, PNG or WebP, up to 5 MB)",
+        "summary": "Returns a one-time form for uploading a return or review photo straight to storage (JPEG, PNG or WebP, up to 5 MB)",
         "tags": [
           "Returns"
+        ]
+      }
+    },
+    "/api/v1/variants/{id}/notify-me": {
+      "post": {
+        "description": "Alerts go out within 15 minutes of a restock. 409 IN_STOCK if it can be bought now.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Asks for an SMS and email when this sold-out size is back in stock",
+        "tags": [
+          "Reviews & stock alerts"
         ]
       }
     },
@@ -6957,6 +9068,15 @@
       "name": "Returns"
     },
     {
+      "name": "Reviews & stock alerts"
+    },
+    {
+      "name": "Content"
+    },
+    {
+      "name": "Grievances"
+    },
+    {
       "name": "Admin: users & pincodes"
     },
     {
@@ -6970,6 +9090,15 @@
     },
     {
       "name": "Admin: returns"
+    },
+    {
+      "name": "Admin: reviews"
+    },
+    {
+      "name": "Admin: content"
+    },
+    {
+      "name": "Admin: grievances"
     }
   ]
 }

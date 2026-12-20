@@ -251,11 +251,15 @@ func (s *ReturnService) returnLines(ctx context.Context, tx pgx.Tx, in ReturnReq
 	return lines, nil
 }
 
-// checkPhotos accepts only images uploaded through POST /uploads/presign.
 func (s *ReturnService) checkPhotos(urls []string) error {
-	base := strings.TrimRight(s.server.Config.Storage.PublicBaseURL, "/")
+	return checkUploads(s.server, "returns", urls)
+}
+
+// checkUploads accepts only images uploaded through POST /uploads/presign for that purpose.
+func checkUploads(srv *server.Server, folder string, urls []string) error {
+	base := strings.TrimRight(srv.Config.Storage.PublicBaseURL, "/")
 	for _, u := range urls {
-		if base == "" || !strings.HasPrefix(u, base+"/returns/") {
+		if base == "" || !strings.HasPrefix(u, base+"/"+folder+"/") {
 			return errs.BadRequest("PHOTO_URL", "Please upload the photos again")
 		}
 	}
