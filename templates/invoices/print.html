@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{range $i, $d := .}}{{if $i}}, {{end}}{{$d.OrderNumber}}{{end}}</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 0; }
+  .page { padding: 24px; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin: 16px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .cols { display: flex; gap: 24px; justify-content: space-between; }
+  .muted { color: #555; }
+  .big { font-size: 16px; font-weight: bold; }
+  .stamp { border: 2px solid #b00; color: #b00; display: inline-block; padding: 2px 8px; font-weight: bold; }
+  @media print { .page { padding: 0; } }
+</style>
+</head>
+<body>
+{{range $d := .}}
+{{if .ShowInvoice}}{{with .Invoice}}
+<div class="page">
+  <div class="cols">
+    <div>
+      <h1>Tax Invoice</h1>
+      <div class="big">{{$d.Store.LegalName}}</div>
+      <div>{{$d.Store.Address}}</div>
+      <div>GSTIN: {{$d.Store.GSTIN}}</div>
+    </div>
+    <div>
+      <div>Invoice no: <strong>{{.Number}}</strong></div>
+      <div>Invoice date: {{date .IssuedAt}}</div>
+      <div>Order no: {{$d.OrderNumber}}</div>
+      <div>Order date: {{date $d.CreatedAt}}</div>
+      {{if eq $d.Status "cancelled"}}<div class="stamp">CANCELLED</div>{{end}}
+    </div>
+  </div>
+  <div class="cols">
+    <div>
+      <h2>Bill to / Ship to</h2>
+      {{template "address" $d.ShippingAddress}}
+    </div>
+    <div>
+      <h2>Place of supply</h2>
+      <div>{{$d.ShippingAddress.State}} ({{$d.ShipStateCode}})</div>
+      <div class="muted">Tax payable on reverse charge: No</div>
+    </div>
+  </div>
+  <table>
+    <tr>
+      <th>#</th><th>Item</th><th>HSN</th><th class="n">Qty</th><th class="n">Gross</th><th class="n">Discount</th>
+      <th class="n">Taxable value</th><th class="n">GST</th>
+      {{if $d.Interstate}}<th class="n">IGST</th>{{else}}<th class="n">CGST</th><th class="n">SGST</th>{{end}}
+      <th class="n">Total</th>
+    </tr>
+    {{range $i, $it := $d.Items}}
+    <tr>
+      <td>{{inc $i}}</td>
+      <td>{{$it.Name}}<div class="muted">{{$it.Size}} · {{$it.Color}} · {{$it.SKU}}</div></td>
+      <td>{{$it.HSNCode}}</td>
+      <td class="n">{{$it.Qty}}</td>
+      <td class="n">{{rupees $it.SubtotalPaise}}</td>
+      <td class="n">{{rupees $it.CouponDiscountPaise}}</td>
+      <td class="n">{{rupees $it.TaxableValuePaise}}</td>
+      <td class="n">{{pct $it.GSTRateBps}}</td>
+      {{if $d.Interstate}}<td class="n">{{rupees $it.IGSTPaise}}</td>{{else}}<td class="n">{{rupees $it.CGSTPaise}}</td><td class="n">{{rupees $it.SGSTPaise}}</td>{{end}}
+      <td class="n">{{rupees $it.TotalPaise}}</td>
+    </tr>
+    {{end}}
+    {{range $d.Charges}}
+    <tr>
+      <td></td><td>{{if eq .Kind "cod"}}Cash on delivery fee{{else}}Shipping{{end}}</td><td></td><td></td>
+      <td class="n">{{rupees .AmountPaise}}</td><td class="n">{{rupees 0}}</td>
+      <td class="n">{{rupees .TaxableValuePaise}}</td><td class="n">{{pct .GSTRateBps}}</td>
+      {{if $d.Interstate}}<td class="n">{{rupees .IGSTPaise}}</td>{{else}}<td class="n">{{rupees .CGSTPaise}}</td><td class="n">{{rupees .SGSTPaise}}</td>{{end}}
+      <td class="n">{{rupees .AmountPaise}}</td>
+    </tr>
+    {{end}}
+    <tr>
+      <th colspan="6">Total</th>
+      <th class="n">{{rupees $d.TaxableValuePaise}}</th><th></th>
+      {{if $d.Interstate}}<th class="n">{{rupees $d.IGSTPaise}}</th>{{else}}<th class="n">{{rupees $d.CGSTPaise}}</th><th class="n">{{rupees $d.SGSTPaise}}</th>{{end}}
+      <th class="n">{{rupees $d.TotalPaise}}</th>
+    </tr>
+  </table>
+  <p class="big">Amount {{if eq $d.PaymentStatus "paid"}}paid{{else}}payable on delivery (cash){{end}}: {{rupees $d.TotalPaise}}</p>
+  <p class="muted">Prices include GST. {{if $d.CouponCode}}Coupon {{$d.CouponCode}} applied. {{end}}This is a computer-generated invoice.</p>
+  <p>For {{$d.Store.LegalName}}<br><br>Authorised signatory</p>
+</div>
+{{end}}{{end}}
+{{if .ShowSlip}}
+<div class="page">
+  <div class="cols">
+    <div>
+      <h1>Packing slip</h1>
+      <div class="big">{{.OrderNumber}}</div>
+      <div>Placed {{date .CreatedAt}} · {{.Source}}</div>
+    </div>
+    <div class="big">{{if eq .PaymentMethod "exchange"}}Exchange: do not collect cash{{else}}Collect cash: {{rupees .TotalPaise}}{{end}}</div>
+  </div>
+  <h2>Ship to</h2>
+  {{template "address" .ShippingAddress}}
+  {{if .AWB}}<p>Courier: {{.CourierName}} · AWB {{.AWB}}</p>{{end}}
+  <table>
+    <tr><th>SKU</th><th>Item</th><th>Size</th><th>Colour</th><th class="n">Qty</th><th>Packed</th></tr>
+    {{range .Items}}
+    <tr><td>{{.SKU}}</td><td>{{.Name}}</td><td>{{.Size}}</td><td>{{.Color}}</td><td class="n">{{.Qty}}</td><td></td></tr>
+    {{end}}
+    <tr><th colspan="4">Pieces</th><th class="n">{{.ItemCount}}</th><th></th></tr>
+  </table>
+</div>
+{{end}}
+{{end}}
+</body>
+</html>
+{{define "address"}}
+<div><strong>{{.Name}}</strong></div>
+<div>{{.Line1}}</div>
+{{with .Line2}}<div>{{.}}</div>{{end}}
+{{with .Landmark}}<div>Near {{.}}</div>{{end}}
+<div>{{.City}}, {{.State}} {{.Pincode}}</div>
+<div>Phone: {{.Phone}}</div>
+{{end}}

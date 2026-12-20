@@ -1,0 +1,163 @@
+# Reet backend
+
+API for Reet, a women's clothing store that sells only in India. Go 1.24+, Echo v4, PostgreSQL (pgx), Redis (OTP, rate limits, asynq jobs), Resend email, MSG91 SMS.
+
+Layers: `handler` → `service` → `repository` → `model`, one file per domain in each. Routes live in `internal/router/<domain>.go`. Migrations live in `internal/database/migrations` (tern format, embedded, applied on every start).
+
+## Local setup
+
+Postgres 17 and Redis 7 run in Docker ([docker-compose.yml](docker-compose.yml)). Start Docker Desktop, then:
+
+```bash
+docker compose up -d
+cp .env.sample .env
+```
+
+The containers listen on `localhost:5433` (Postgres) and `localhost:6380` (Redis), so a Postgres or Redis already installed on your machine can keep its usual ports. To use other host ports, set `REET_PG_PORT` / `REET_REDIS_PORT` when running `docker compose` and match them in `.env`. Data lives in Docker volumes and survives `docker compose down`; `docker compose down -v` wipes it. Open a SQL shell with `docker compose exec postgres psql -U postgres -d reet`.
+
+In `.env`, set:
+- `REET_AUTH.SECRET_KEY` (`openssl rand -base64 48`)
+- `REET_AUTH.ENCRYPTION_KEY` (`openssl rand -hex 32`)
+
+The database settings in `.env.sample` already match the containers (user and password `postgres`, database `reet`).
+
+Then start the server:
+
+```bash
+go run ./cmd/api
+```
+
+Migrations run at startup. In `local` env with no MSG91 key, OTPs are printed to the server log instead of being sent.
+
+### Pincodes
+
+Addresses and delivery checks need the pincode master. Download the India Post "All India Pincode Directory" CSV from data.gov.in and run:
+
+```bash
+go run ./cmd/seed-pincodes path/to/pincodes.csv
+```
+
+Ops can later bulk-set the serviceable and COD flags at `POST /api/v1/admin/pincodes/import` (CSV columns: `pincode,serviceable,cod_allowed`).
+
+### Catalog
+
+- **Images:** browsers upload straight to an S3-compatible bucket (AWS S3 `ap-south-1` or Cloudflare R2).
+  1. Set `REET_STORAGE.*` in `.env`.
+  2. Call `POST /api/v1/admin/uploads/presign` to get a one-time form (JPEG/PNG/WebP, up to 5 MB).
+  3. Save the returned `publicUrl` on the product.
+  Resizing is left to the CDN.
+- **Bulk products:** `POST /api/v1/admin/products/import` takes a CSV with one row per variant. Required columns are `name, category, hsn_code, sku, size, color, mrp, price, stock`. Prices are in rupees. The full column list is in `ImportColumns` in [internal/service/catalog_import.go](internal/service/catalog_import.go).
+  - If any row is wrong, nothing is imported, and the response lists the bad lines.
+  - Stock in the sheet replaces stock in the shop.
+- **Stock:** product edits never change the stock of existing variants. Change stock through `PATCH /api/v1/admin/variants/:id/stock` (`{"stock": n}` or `{"delta": n}`) or the CSV import.
+- **Search:** Postgres full-text search, with typo matching on product names (`pg_trgm`). Hinglish spellings (kurti/kurta, sari/saree, lehnga/lehenga, …) are mapped in `searchSynonyms` in [internal/repository/catalog.go](internal/repository/catalog.go).
+
+### Store settings (before checkout works)
+
+A super admin must save `PUT /api/v1/admin/settings` once. The **store state code** (the GST state of the warehouse, e.g. `07` for Delhi) is required: the checkout quote uses it to choose CGST + SGST or IGST, and stays blocked until it is set. The GSTIN must start with that state code.
+
+Defaults, all editable:
+- Free shipping from ₹999; otherwise ₹79 shipping.
+- ₹49 COD fee, COD on orders up to ₹10,000, and no COD for customers with 2 or more returned-to-origin orders.
+- GST: 5% on pieces worth up to ₹2,500 before tax, 18% above. The slab is checked after the coupon discount.
+- 7-day returns.
+
+### Orders (cash on delivery)
+
+- `POST /api/v1/orders {addressId, couponCode, expectedTotalPaise}` with an `Idempotency-Key` header places the saved bag as a COD order in one transaction. Send a fresh key per checkout attempt; a retry with the same key returns the same order. A different `expectedTotalPaise` (prices moved) or a sold-out item returns 409 and books nothing.
+- Status flow, moved by staff with `POST /api/v1/admin/orders/:id/transition`: placed → confirmed (after the COD confirmation call, see `/admin/orders/cod-queue`) → packed → shipped (courier name and AWB required) → out_for_delivery → delivered. Undelivered parcels go rto → rto_received.
+- Customers can cancel until the order is packed; staff can cancel up to packed, with a reason. Cancelling and `rto_received` put the stock back; `rto` adds to the customer's RTO count, which flags them in the order list and blocks COD at the limit.
+- The GST invoice number (`RT/26-27/000001`, gapless per financial year) is issued when the order is **packed**, so the invoice can go in the box. `GET /api/v1/admin/orders/print?ids=a,b` prints invoices and packing slips; customers get theirs at `GET /api/v1/orders/:id/invoice`.
+- Phone and WhatsApp orders: `POST /api/v1/admin/orders` finds or creates the customer by phone. They accept the privacy notice on their first own login.
+- Order SMS need a DLT template with variables `order` and `status` in `REET_SMS.ORDER_STATUS_TEMPLATE_ID`; when it is empty only the email goes out (to customers with an email on file).
+
+### Returns and exchanges
+
+- Customers ask within the return window (`returns.windowDays` in settings, 7 by default, counted from delivery) with `POST /api/v1/orders/:id/returns`. The order shows `returnUntil`, and each item its `returnableQty`. Items of products marked not returnable can't be returned. One request per order waits for review at a time.
+- **Return** refunds what the pieces were paid for (their share of the line after coupon, GST included) to the customer's UPI ID. Shipping and COD fees are not refunded. **Exchange** swaps for another size or colour of the same product, for free.
+- Staff move it with `POST /api/v1/admin/returns/:id/transition`: requested → approved or rejected → pickup_scheduled (reverse courier and AWB) → received → qc_passed or qc_failed. A customer who sends it back themselves goes from approved straight to received. Rejecting and failing QC need a `rejectionReason`, which the customer sees.
+- `qc_passed` puts the pieces back in stock. For an exchange it also books a ₹0 replacement order (payment method `exchange`, already confirmed, no invoice of its own, can't be returned again). If the new size sold out by then, the return stays at `qc_passed` for a refund instead.
+- Refunds are paid by hand from the bank app, then recorded with `POST /api/v1/admin/returns/:id/refund {utr}`. That issues the GST credit note (`CN/26-27/000001`, gapless per financial year) at `GET /api/v1/returns/:id/credit-note`. Once every piece of an order is refunded, the order's payment status becomes `refunded`.
+- Return photos are uploaded straight to storage through `POST /api/v1/uploads/presign`; the request only accepts URLs from that bucket's `returns/` folder.
+- Each step sends the customer an SMS and email through the order-status template, e.g. "Your Reet order RT100001 is approved for refund".
+
+### First super admin
+
+1. Log in once with your phone (OTP).
+2. Promote your account:
+
+   ```sql
+   UPDATE users SET role = 'super_admin' WHERE phone = '+91XXXXXXXXXX';
+   ```
+
+3. Log in again.
+4. Set up the authenticator: `POST /api/v1/auth/totp/setup`, then `POST /api/v1/auth/totp/confirm`.
+
+From then on, staff log in with phone OTP followed by TOTP. Every `/admin` route needs that second factor, and every admin write is recorded in `audit_logs`.
+
+## Auth model
+
+- **Customers:** phone OTP (`/auth/otp/send`, `/auth/otp/verify`). The first login needs `consent: true` (DPDP).
+- **Access token:** a 15-minute HS256 JWT, sent as `Authorization: Bearer <token>`.
+- **Refresh token:** in the httpOnly cookie `reet_refresh` (path `/api/v1/auth`, `SameSite=Strict`).
+  - Every refresh rotates it.
+  - Replaying an old refresh token revokes all of that user's sessions.
+  - Frontends must be on the same site as the API (for example `shop.example.in` and `api.example.in`) so the cookie is sent.
+- **Roles:** `customer`, `super_admin`, `store_manager`, `order_ops`, `catalog_manager`. Which roles reach which admin area is set in `internal/router/roles.go`.
+
+## Tests
+
+Tests create a throwaway database and drive the real Echo router.
+
+With Docker running, each test package starts its own Postgres container. Redis comes from `docker compose up -d` (`localhost:6380`, or set `REET_TEST_REDIS_ADDR`):
+
+```bash
+go test ./...
+```
+
+Containers per package are slow (about a minute and a half). To reuse one running Postgres instead, point the tests at it; with the compose stack:
+
+```bash
+REET_TEST_DB_DSN="postgres://postgres:postgres@localhost:5433/postgres?sslmode=disable" go test -race ./...
+```
+
+Set `REET_TEST_LOG=1` to see request logs.
+
+## API docs
+
+With the server running, open http://localhost:8080/docs for the API reference. The raw spec is [static/openapi.json](static/openapi.json) (OpenAPI 3.0).
+
+The spec is generated, not hand-written:
+- Routes come from `internal/router`.
+- Request and response shapes come from the handlers' Go types, with their `validate` tags as limits.
+- Summaries come from handler doc comments; field descriptions come from struct field comments.
+
+After changing a route, a handler or one of its types, regenerate it:
+
+```bash
+go test ./internal/router -run TestOpenAPISpec -update
+```
+
+`go test ./...` fails while the committed spec is out of date.
+
+## Testing with Postman
+
+1. Start Postgres and Redis: `docker compose up -d`.
+2. Start the API with `go run ./cmd/api` and keep that terminal visible. In `local` env, OTPs show up there as `otp=123456`.
+3. Make sure the test pincode exists (checkout needs a serviceable pincode):
+
+   ```sql
+   INSERT INTO pincodes (pincode, district, state, gst_state_code, serviceable, cod_allowed)
+   VALUES ('110001', 'New Delhi', 'Delhi', '07', true, true) ON CONFLICT DO NOTHING;
+   ```
+
+4. In Postman, choose **Import** and pick [postman/reet.postman_collection.json](postman/reet.postman_collection.json).
+5. Open the collection's **Variables** tab. Set `adminPhone` and `customerPhone` to two different numbers.
+6. Run the folders top to bottom. Each folder's description says what to do. IDs, tokens and the quote total are saved into variables for you.
+   - Before each **Verify OTP**, paste the code from the server log into the `otp` variable.
+   - First admin login: verify the OTP, promote the phone with the SQL in [First super admin](#first-super-admin), run **Refresh token**, then **TOTP setup** and **TOTP confirm**. The TOTP code is computed from the saved secret.
+   - Access tokens last 15 minutes. On a 401, run **9 · Session › Refresh token** (it refreshes whoever logged in last) or log in again.
+   - **2 · Store setup** creates fixed slugs and codes. Running it twice gives `…_ALREADY_EXISTS`; the IDs from the first run are still saved.
+   - HTML responses (invoice, print, credit note) show properly in the response **Preview** tab.
+   - **8 · Returns & exchanges** needs the order delivered (end of folder 6). It refunds one kurta and exchanges the other from S to M.
+   - In the Collection Runner, set a 100 ms delay: the API allows 20 requests a second per IP.

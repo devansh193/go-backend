@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+  <body style="font-family: Arial, sans-serif; color: #222; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <p>Hi {{if .Name}}{{.Name}}{{else}}there{{end}},</p>
+    <p>Your Reet order <strong>{{.OrderNumber}}</strong> is <strong>{{.Status}}</strong>.</p>
+    {{if .Note}}<p>{{.Note}}</p>{{end}}
+    {{if .Total}}<p>Order total: {{.Total}} (cash on delivery)</p>{{end}}
+    {{if .TrackingURL}}<p><a href="{{.TrackingURL}}">Track your parcel</a></p>{{end}}
+    <p>Questions? Reply to this email or call our customer care.</p>
+    <p>Team Reet</p>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+# Postgres and Redis for local development: docker compose up -d
+# Host ports are 5433 and 6380 so a local Postgres (5432) or Redis (6379) can keep running.
+# They bind to localhost only. Override with REET_PG_PORT / REET_REDIS_PORT.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reet
+    ports:
+      - "127.0.0.1:${REET_PG_PORT:-5433}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reet"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REET_REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:
+  redis:

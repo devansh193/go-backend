@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Credit note {{.CreditNote.Number}}</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 0; padding: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin: 16px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .cols { display: flex; gap: 24px; justify-content: space-between; }
+  .muted { color: #555; }
+  .big { font-size: 16px; font-weight: bold; }
+  @media print { body { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="cols">
+  <div>
+    <h1>Credit Note</h1>
+    <div class="big">{{.Store.LegalName}}</div>
+    <div>{{.Store.Address}}</div>
+    <div>GSTIN: {{.Store.GSTIN}}</div>
+  </div>
+  <div>
+    <div>Credit note no: <strong>{{.CreditNote.Number}}</strong></div>
+    <div>Date: {{date .CreditNote.IssuedAt}}</div>
+    {{with .Invoice}}<div>Against invoice: {{.Number}} dated {{date .IssuedAt}}</div>{{end}}
+    <div>Order no: {{.OrderNumber}}</div>
+    <div>Return no: {{.ReturnNumber}}</div>
+  </div>
+</div>
+<div class="cols">
+  <div>
+    <h2>Customer</h2>
+    {{template "address" .Order.ShippingAddress}}
+  </div>
+  <div>
+    <h2>Place of supply</h2>
+    <div>{{.Order.ShippingAddress.State}} ({{.Order.ShipStateCode}})</div>
+    <div class="muted">Reason: goods returned by the customer</div>
+  </div>
+</div>
+<table>
+  <tr>
+    <th>#</th><th>Item</th><th>HSN</th><th class="n">Qty</th><th class="n">Taxable value</th><th class="n">GST</th>
+    {{if .Interstate}}<th class="n">IGST</th>{{else}}<th class="n">CGST</th><th class="n">SGST</th>{{end}}
+    <th class="n">Total</th>
+  </tr>
+  {{range $i, $it := .Items}}
+  <tr>
+    <td>{{inc $i}}</td>
+    <td>{{$it.Name}}<div class="muted">{{$it.Size}} · {{$it.Color}} · {{$it.SKU}}</div></td>
+    <td>{{$it.HSNCode}}</td>
+    <td class="n">{{$it.Qty}}</td>
+    <td class="n">{{rupees $it.TaxableValuePaise}}</td>
+    <td class="n">{{pct $it.GSTRateBps}}</td>
+    {{if $.Interstate}}<td class="n">{{rupees $it.IGSTPaise}}</td>{{else}}<td class="n">{{rupees $it.CGSTPaise}}</td><td class="n">{{rupees $it.SGSTPaise}}</td>{{end}}
+    <td class="n">{{rupees $it.TotalPaise}}</td>
+  </tr>
+  {{end}}
+  <tr>
+    <th colspan="4">Total</th>
+    <th class="n">{{rupees .TaxableValuePaise}}</th><th></th>
+    {{if .Interstate}}<th class="n">{{rupees .IGSTPaise}}</th>{{else}}<th class="n">{{rupees .CGSTPaise}}</th><th class="n">{{rupees .SGSTPaise}}</th>{{end}}
+    <th class="n">{{rupees .RefundAmountPaise}}</th>
+  </tr>
+</table>
+<p class="big">Refunded: {{rupees .RefundAmountPaise}}{{with .RefundUPIID}} by UPI to {{.}}{{end}}{{with .RefundUTR}} (UTR {{.}}){{end}}</p>
+<p class="muted">Shipping and cash-on-delivery fees are not refunded. This is a computer-generated credit note.</p>
+<p>For {{.Store.LegalName}}<br><br>Authorised signatory</p>
+</body>
+</html>
