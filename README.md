@@ -28,6 +28,8 @@ Everything Docker lives in [docker/](docker/): the [Dockerfile](docker/Dockerfil
 
    `task up` does the same.
 
+4. Add starter categories, size charts and draft policy pages: `task seed` (safe to re-run; see [seed/starter.sql](seed/starter.sql)).
+
 Migrations run when the API starts. The ports, all on localhost:
 - **API:** `localhost:8080`, with the reference at `/docs`.
 - **Postgres:** `localhost:5433`.
@@ -107,7 +109,7 @@ Defaults, all editable:
 
 ### Content
 
-- Pages (`/admin/pages`, Markdown body, shown at `GET /api/v1/pages/:slug` once published): add terms, privacy, shipping, returns and grievance before launch.
+- Pages (`/admin/pages`, Markdown body, shown at `GET /api/v1/pages/:slug` once published): terms, privacy, shipping, returns and grievance are needed before launch. `task seed` adds unpublished drafts of all five, with `[bracketed]` values to fill in.
 - Home: `GET /api/v1/home` returns live banners (active and inside `startsAt`–`endsAt`) and the collections marked `showOnHome`, each with up to 8 products.
 - Collections are hand-picked product lists in a set order. Shop one with `GET /api/v1/products?collection=<slug>`, which keeps every filter and sorts in the collection's order by default.
 
@@ -128,6 +130,15 @@ Defaults, all editable:
   - Have your CA check the files against the offline tool before your first filing.
 - Customers (order_ops, store managers, super admins): `GET /api/v1/admin/customers?q=` searches phone digits, name or email. `PATCH /admin/customers/:id {isBlocked, staffNotes}` blocks (signs them out everywhere; they can't log in or order) and keeps private notes. order_ops see phone numbers masked; the phone on each order stays visible for confirmation calls.
 - `GET /api/v1/admin/audit-logs` (super admins): every change staff made through the admin API, with who made it and the request body.
+
+### Privacy (DPDP)
+
+- **Consent:** a new account must accept the privacy notice (`"consent": true` on OTP verify). The version accepted is `ConsentVersion` in [internal/service/auth.go](internal/service/auth.go), also returned by `GET /api/v1/store-info` and `GET /api/v1/me`. Change it whenever the privacy notice changes: everyone is asked to accept again at their next login (`CONSENT_REQUIRED`, then the same code with consent).
+- **Download my data:** `GET /api/v1/me/data-export` returns everything about the customer as a JSON file: profile, addresses, orders, returns, reviews, bag, wishlist, stock alerts, complaints and sign-ins. Staff notes, the RTO count and the block flag are internal and left out.
+- **Delete my account:** send an OTP to the customer's own phone (`POST /api/v1/auth/otp/send`), then `POST /api/v1/me/delete {"code"}`.
+  - Refused while an order is on its way or a return is open (`409 OPEN_ORDERS`), and for staff accounts (`403`).
+  - Erases the name, email, phone, addresses, bag, wishlist, stock alerts, reviews (ratings are recomputed) and sessions, and clears the refresh cookie. The phone becomes `deleted:<id>`, so the number can sign up again as a new account.
+  - Kept for the GST retention period: orders, invoices, returns, credit notes and refunds, with the delivery address and refund UPI ID they were made with. Complaints are kept too.
 
 ### First super admin
 
@@ -194,6 +205,8 @@ CI runs on every pull request. Pushes to `dev` deploy staging and pushes to `mas
 
 Setup and rules: [deploy/README.md](deploy/README.md). The main rule: **migrations must work with the code that is already live**, because the new version migrates the database before the old one stops serving.
 
+Everything else to do before the first customer (settings, legal pages, DLT SMS templates, alerts) is in [LAUNCH.md](LAUNCH.md).
+
 ## Testing with Postman
 
 1. Start everything with `task up` (or the `docker compose` command in [Local setup](#local-setup)), then run `task logs` and keep that terminal visible. In `local` env, OTPs show up there as `otp=123456`.
@@ -216,4 +229,5 @@ Setup and rules: [deploy/README.md](deploy/README.md). The main rule: **migratio
    - **8 · Returns & exchanges** needs the order delivered (end of folder 6). It refunds one kurta and exchanges the other from S to M.
    - **9 · Reviews & stock alerts** also needs that delivered order. The back-in-stock alert shows in the server log within 15 minutes of the restock.
    - **12 · Reports & customers**: the CSV exports download in Postman with **Send and Download**.
+   - **15 · Privacy** ends with **Delete my account**, which is permanent: run it last, or skip it to keep the test customer.
    - In the Collection Runner, set a 100 ms delay: the API allows 20 requests a second per IP.

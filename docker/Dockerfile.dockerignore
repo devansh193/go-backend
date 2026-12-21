@@ -12,3 +12,4 @@ deploy
 docker
 Taskfile.yml
 *.md
+seed

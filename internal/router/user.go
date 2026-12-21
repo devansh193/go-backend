@@ -9,11 +9,15 @@ import (
 )
 
 func registerUserRoutes(r *Routes) {
-	h, mw := r.H.Users, r.MW
+	h, auth, mw := r.H.Users, r.H.Auth, r.MW
 
 	me := r.API.Group("/me", mw.Auth.RequireAuth)
 	me.GET("", handler.Handle(h.Handler, h.GetMe, http.StatusOK, &handler.EmptyRequest{}))
 	me.PATCH("", handler.Handle(h.Handler, h.UpdateMe, http.StatusOK, &handler.UpdateMeRequest{}))
+	me.POST("/delete", handler.HandleNoContent(auth.Handler, auth.DeleteAccount, http.StatusNoContent,
+		&handler.DeleteAccountRequest{}))
+	me.GET("/data-export", handler.HandleFile(h.Handler, h.ExportData, http.StatusOK, &handler.EmptyRequest{},
+		"reet-my-data.json", "application/json"))
 	me.GET("/addresses", handler.Handle(h.Handler, h.ListAddresses, http.StatusOK, &handler.EmptyRequest{}))
 	me.POST("/addresses", handler.Handle(h.Handler, h.SaveAddress, http.StatusCreated, &handler.AddressRequest{}))
 	me.PUT("/addresses/:id", handler.Handle(h.Handler, h.SaveAddress, http.StatusOK, &handler.AddressRequest{}))
