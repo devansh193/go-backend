@@ -13,6 +13,10 @@ import (
 
 type SettingsRepository struct{ db DBTX }
 
+func (r *SettingsRepository) WithTx(tx pgx.Tx) *SettingsRepository {
+	return &SettingsRepository{db: tx}
+}
+
 // All returns every stored section as raw JSON, keyed by section name.
 func (r *SettingsRepository) All(ctx context.Context) (map[string][]byte, error) {
 	rows, err := r.db.Query(ctx, `SELECT key, value FROM settings`)

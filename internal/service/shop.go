@@ -26,8 +26,13 @@ type SettingsService struct {
 // Get returns stored settings over the defaults.
 // ponytail: one small query per call, no cache; cache it when quotes get hot.
 func (s *SettingsService) Get(ctx context.Context) (model.Settings, error) {
+	return loadSettings(ctx, s.repo)
+}
+
+// loadSettings is the stored settings over the defaults, read through repo (which may be bound to a transaction).
+func loadSettings(ctx context.Context, repo *repository.SettingsRepository) (model.Settings, error) {
 	st := model.DefaultSettings()
-	raw, err := s.repo.All(ctx)
+	raw, err := repo.All(ctx)
 	if err != nil {
 		return st, err
 	}
@@ -217,23 +222,29 @@ func dedupeItems(items []CartItem) []CartItem {
 }
 
 // checkoutRepos are the repositories a checkout reads; inside the order transaction they are
-// bound to it so the bag, the coupon lock and the stock change see the same data.
+// bound to it so the bag, the coupon lock and the stock change see the same data. Every read
+// must go through them: a pool query while the transaction holds a connection can deadlock
+// once concurrent checkouts hold every connection in the pool.
 type checkoutRepos struct {
 	cart      *repository.CartRepository
 	addresses *repository.AddressRepository
 	coupons   *repository.CouponRepository
 	catalog   *repository.CatalogRepository
 	orders    *repository.OrderRepository
+	settings  *repository.SettingsRepository
+	pincodes  *repository.PincodeRepository
 }
 
 func (s *ShopService) poolRepos() checkoutRepos {
 	r := s.repos
-	return checkoutRepos{cart: r.Cart, addresses: r.Addresses, coupons: r.Coupons, catalog: r.Catalog, orders: r.Orders}
+	return checkoutRepos{cart: r.Cart, addresses: r.Addresses, coupons: r.Coupons, catalog: r.Catalog, orders: r.Orders,
+		settings: r.Settings, pincodes: r.Pincodes}
 }
 
 func txRepos(r *repository.Repositories, tx pgx.Tx) checkoutRepos {
 	return checkoutRepos{cart: r.Cart.WithTx(tx), addresses: r.Addresses.WithTx(tx), coupons: r.Coupons.WithTx(tx),
-		catalog: r.Catalog.WithTx(tx), orders: r.Orders.WithTx(tx)}
+		catalog: r.Catalog.WithTx(tx), orders: r.Orders.WithTx(tx), settings: r.Settings.WithTx(tx),
+		pincodes: r.Pincodes.WithTx(tx)}
 }
 
 type checkout struct {
@@ -249,7 +260,7 @@ func (s *ShopService) checkout(ctx context.Context, r checkoutRepos, user *model
 	couponCode string, items []CartItem, lockCoupon bool) (*checkout, error) {
 	in := PricingInput{Now: time.Now(), RTOCount: user.RTOCount}
 	var err error
-	if in.Settings, err = s.settings.Get(ctx); err != nil {
+	if in.Settings, err = loadSettings(ctx, r.settings); err != nil {
 		return nil, err
 	}
 	if items == nil {
@@ -265,7 +276,7 @@ func (s *ShopService) checkout(ctx context.Context, r checkoutRepos, user *model
 		return nil, notFound(err, "Address")
 	}
 	in.Dest = &Destination{} // a pincode missing from the master can't be delivered to
-	if out.pincode, err = s.repos.Pincodes.Get(ctx, out.address.Pincode); err == nil {
+	if out.pincode, err = r.pincodes.Get(ctx, out.address.Pincode); err == nil {
 		in.Dest = &Destination{StateCode: out.pincode.GSTStateCode, Serviceable: out.pincode.Serviceable,
 			CODAllowed: out.pincode.CODAllowed}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
