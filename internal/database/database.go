@@ -70,6 +70,11 @@ func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerConfig
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse pgx pool config: %w", err)
 	}
+	// Without these pgxpool sizes itself from the CPU count: 4 connections on a 1-vCPU Cloud Run instance.
+	// pgxpool has no idle-connection cap, so MaxIdleConns has nothing to set.
+	pgxPoolConfig.MaxConns = int32(cfg.Database.MaxOpenConns)
+	pgxPoolConfig.MaxConnLifetime = time.Duration(cfg.Database.ConnMaxLifetime) * time.Second
+	pgxPoolConfig.MaxConnIdleTime = time.Duration(cfg.Database.ConnMaxIdleTime) * time.Second
 
 	// Add New Relic PostgreSQL instrumentation
 	if loggerService != nil && loggerService.GetApplication() != nil {

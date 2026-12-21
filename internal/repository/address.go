@@ -60,6 +60,8 @@ func (r *AddressRepository) Delete(ctx context.Context, userID, id uuid.UUID) (b
 
 type PincodeRepository struct{ db DBTX }
 
+func (r *PincodeRepository) WithTx(tx pgx.Tx) *PincodeRepository { return &PincodeRepository{db: tx} }
+
 func (r *PincodeRepository) Get(ctx context.Context, pincode string) (*model.Pincode, error) {
 	return getOne[model.Pincode](ctx, r.db, `SELECT pincode, district, state, gst_state_code, serviceable, cod_allowed
 		FROM pincodes WHERE pincode = $1`, pincode)
