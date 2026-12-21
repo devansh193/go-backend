@@ -33,6 +33,11 @@ tasks:
     cmds:
     - docker compose -f docker/docker-compose.yml down
 
+  seed:
+    desc: add starter categories, size charts and draft policy pages to the Docker database (safe to re-run)
+    cmds:
+    - docker compose -f docker/docker-compose.yml exec -T postgres psql -U postgres -d reet -v ON_ERROR_STOP=1 -q < seed/starter.sql
+
   logs:
     desc: follow the API's logs (local OTPs show up here)
     cmds:
