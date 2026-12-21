@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"reet/backend/internal/config"
+	"reet/backend/internal/database"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,8 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
-	"reet/backend/internal/config"
-	"reet/backend/internal/database"
 )
 
 type TestDB struct {
@@ -61,7 +62,7 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 
 	mappedPort, err := pgContainer.MappedPort(ctx, "5432")
 	require.NoError(t, err, "failed to get mapped port")
-	port := mappedPort.Int()
+	port := int(mappedPort.Num())
 
 	// Make sure the test cleans up the container
 	t.Cleanup(func() {
@@ -79,7 +80,7 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 			Password:        dbPassword,
 			Name:            dbName,
 			SSLMode:         "disable",
-			MaxOpenConns:    25,
+			MaxOpenConns:    testPoolSize,
 			MaxIdleConns:    25,
 			ConnMaxLifetime: 300,
 			ConnMaxIdleTime: 300,
@@ -199,7 +200,7 @@ func setupLocalTestDB(t *testing.T, adminDSN string) (*TestDB, func()) {
 		Database: config.DatabaseConfig{
 			Host: adminCfg.Host, Port: int(adminCfg.Port), User: adminCfg.User, Password: adminCfg.Password,
 			Name: dbName, SSLMode: "disable",
-			MaxOpenConns: 10, MaxIdleConns: 10, ConnMaxLifetime: 300, ConnMaxIdleTime: 300,
+			MaxOpenConns: testPoolSize, MaxIdleConns: testPoolSize, ConnMaxLifetime: 300, ConnMaxIdleTime: 300,
 		},
 		Primary:     config.Primary{Env: "test"},
 		Server:      config.ServerConfig{Port: "8080", ReadTimeout: 30, WriteTimeout: 30, IdleTimeout: 30, CORSAllowedOrigins: []string{"*"}},
@@ -215,6 +216,10 @@ func setupLocalTestDB(t *testing.T, adminDSN string) (*TestDB, func()) {
 
 	return &TestDB{Pool: db.Pool, Config: cfg}, func() { db.Pool.Close() }
 }
+
+// testPoolSize is small on purpose: code that needs a second connection while holding one
+// (a pool query inside a transaction) deadlocks here under concurrent tests instead of in production.
+const testPoolSize = 2
 
 // testRedisAddr is REET_TEST_REDIS_ADDR, or localhost:6380 (Redis from docker/docker-compose.yml).
 func testRedisAddr() string {
