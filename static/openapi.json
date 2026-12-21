@@ -1331,6 +1331,20 @@
         },
         "type": "object"
       },
+      "DeleteAccountRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "Delivery": {
         "properties": {
           "codAvailable": {
@@ -3913,6 +3927,10 @@
           "address": {
             "type": "string"
           },
+          "consentVersion": {
+            "description": "ConsentVersion is the privacy notice customers agree to; show it on the privacy page.",
+            "type": "string"
+          },
           "customerCareEmail": {
             "type": "string"
           },
@@ -4210,6 +4228,13 @@
       },
       "User": {
         "properties": {
+          "consentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "consentVersion": {
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -9065,6 +9090,75 @@
           }
         ],
         "summary": "Adds an address, or updates the one named in the path",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/v1/me/data-export": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Downloads everything Reet holds about the logged-in customer as a JSON file",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/v1/me/delete": {
+      "post": {
+        "description": "The client first sends an OTP to the customer's own phone with POST /auth/otp/send.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Erases the logged-in customer's account and clears the refresh cookie",
         "tags": [
           "Account"
         ]

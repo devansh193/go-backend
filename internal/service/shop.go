@@ -81,7 +81,8 @@ func (s *SettingsService) StoreInfo(ctx context.Context) (*model.StoreInfo, erro
 	return &model.StoreInfo{LegalName: c.LegalName, GSTIN: c.GSTIN, Address: c.Address,
 		CustomerCarePhone: c.CustomerCarePhone, CustomerCareEmail: c.CustomerCareEmail,
 		GrievanceOfficerName: c.GrievanceOfficerName, GrievanceOfficerEmail: c.GrievanceOfficerEmail,
-		GrievanceOfficerPhone: c.GrievanceOfficerPhone, ReturnWindowDays: st.Returns.WindowDays}, nil
+		GrievanceOfficerPhone: c.GrievanceOfficerPhone, ReturnWindowDays: st.Returns.WindowDays,
+		ConsentVersion: ConsentVersion}, nil
 }
 
 // ---- coupons (admin) ----

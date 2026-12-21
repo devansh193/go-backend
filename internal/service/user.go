@@ -35,6 +35,11 @@ func (s *UserService) Get(ctx context.Context, id uuid.UUID) (*model.User, error
 	return s.users.FindByID(ctx, id)
 }
 
+// Export is the customer's own data as a JSON document.
+func (s *UserService) Export(ctx context.Context, id uuid.UUID) ([]byte, error) {
+	return s.users.Export(ctx, id)
+}
+
 func (s *UserService) UpdateProfile(ctx context.Context, id uuid.UUID, name, email *string, marketing *bool) (*model.User, error) {
 	return s.users.UpdateProfile(ctx, id, name, email, marketing)
 }

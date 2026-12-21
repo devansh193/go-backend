@@ -30,8 +30,8 @@ type User struct {
 	Role             string     `json:"role" db:"role"`
 	IsBlocked        bool       `json:"isBlocked" db:"is_blocked"`
 	RTOCount         int        `json:"-" db:"rto_count"`
-	ConsentVersion   *string    `json:"-" db:"consent_version"`
-	ConsentAt        *time.Time `json:"-" db:"consent_at"`
+	ConsentVersion   *string    `json:"consentVersion" db:"consent_version"`
+	ConsentAt        *time.Time `json:"consentAt" db:"consent_at"`
 	MarketingConsent bool       `json:"marketingConsent" db:"marketing_consent"`
 	TOTPSecretEnc    []byte     `json:"-" db:"totp_secret_enc"`
 	TOTPEnabled      bool       `json:"totpEnabled" db:"totp_enabled"`

@@ -73,6 +73,15 @@ func (h *UserHandler) GetMe(c echo.Context, _ *EmptyRequest) (*model.User, error
 	return h.users.Get(c.Request().Context(), uid)
 }
 
+// ExportData downloads everything Reet holds about the logged-in customer as a JSON file.
+func (h *UserHandler) ExportData(c echo.Context, _ *EmptyRequest) ([]byte, error) {
+	uid, err := currentUserID(c)
+	if err != nil {
+		return nil, err
+	}
+	return h.users.Export(c.Request().Context(), uid)
+}
+
 // UpdateMe changes the user's name, email or marketing consent.
 func (h *UserHandler) UpdateMe(c echo.Context, req *UpdateMeRequest) (*model.User, error) {
 	uid, err := currentUserID(c)

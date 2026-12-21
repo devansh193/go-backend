@@ -173,6 +173,26 @@ func (h *AuthHandler) Refresh(c echo.Context, _ *EmptyRequest) (*service.LoginRe
 	return h.login(c, res), nil
 }
 
+type DeleteAccountRequest struct {
+	Code string `json:"code" validate:"required,len=6,numeric"`
+}
+
+func (r *DeleteAccountRequest) Validate() error { return validation.Struct(r) }
+
+// DeleteAccount erases the logged-in customer's account and clears the refresh cookie. The client
+// first sends an OTP to the customer's own phone with POST /auth/otp/send.
+func (h *AuthHandler) DeleteAccount(c echo.Context, req *DeleteAccountRequest) error {
+	uid, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	if err := h.auth.DeleteAccount(c.Request().Context(), uid, req.Code); err != nil {
+		return err
+	}
+	h.setRefreshCookie(c, "", time.Unix(0, 0))
+	return nil
+}
+
 // Logout revokes the session in the reet_refresh cookie and clears the cookie.
 func (h *AuthHandler) Logout(c echo.Context, _ *EmptyRequest) error {
 	err := h.auth.Logout(c.Request().Context(), refreshFromCookie(c))

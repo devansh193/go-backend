@@ -68,6 +68,8 @@ type StoreInfo struct {
 	GrievanceOfficerEmail string `json:"grievanceOfficerEmail"`
 	GrievanceOfficerPhone string `json:"grievanceOfficerPhone"`
 	ReturnWindowDays      int    `json:"returnWindowDays"`
+	// ConsentVersion is the privacy notice customers agree to; show it on the privacy page.
+	ConsentVersion string `json:"consentVersion"`
 }
 
 const (

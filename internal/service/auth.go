@@ -46,6 +46,7 @@ type AuthService struct {
 	server   *server.Server
 	users    *repository.UserRepository
 	sessions *repository.SessionRepository
+	reviews  *repository.ReviewRepository
 	box      *secretbox.Box
 
 	// DeliverOTP sends the code to the phone. Defaults to an SMS job; tests swap it to capture the code.
@@ -57,7 +58,7 @@ func NewAuthService(s *server.Server, repos *repository.Repositories) (*AuthServ
 	if err != nil {
 		return nil, err
 	}
-	a := &AuthService{server: s, users: repos.Users, sessions: repos.Sessions, box: box}
+	a := &AuthService{server: s, users: repos.Users, sessions: repos.Sessions, reviews: repos.Reviews, box: box}
 	a.DeliverOTP = a.smsOTP
 	return a, nil
 }
@@ -155,31 +156,43 @@ type VerifyOTPInput struct {
 	Client           ClientInfo
 }
 
+// checkOTP checks a code sent to phone, burning it after too many wrong tries. A correct code
+// stays valid until the caller deletes its keys, so a request can be retried (e.g. with consent).
+func (a *AuthService) checkOTP(ctx context.Context, phone, code string) error {
+	rdb := a.server.Redis
+	codeKey, attKey, _, _ := otpKeys(phone)
+
+	stored, err := rdb.Get(ctx, codeKey).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return errs.BadRequest("OTP_EXPIRED", "OTP expired. Request a new one")
+	}
+	if err != nil {
+		return fmt.Errorf("read otp: %w", err)
+	}
+
+	attempts, err := rdb.Incr(ctx, attKey).Result()
+	if err != nil {
+		return fmt.Errorf("count otp attempts: %w", err)
+	}
+	rdb.Expire(ctx, attKey, otpTTL)
+	if attempts > otpMaxAttempts {
+		rdb.Del(ctx, codeKey, attKey)
+		return errs.NewTooManyRequestsError("Too many wrong attempts. Request a new OTP")
+	}
+	if !hmac.Equal(stored, a.otpHash(phone, code)) {
+		return errs.BadRequest("OTP_INVALID", "Incorrect OTP")
+	}
+	return nil
+}
+
 // VerifyOTP checks the code, creates the account on first login (consent required)
 // and starts a session. Staff with TOTP enabled get a challenge token instead.
 func (a *AuthService) VerifyOTP(ctx context.Context, in VerifyOTPInput) (*LoginResult, error) {
 	rdb := a.server.Redis
 	codeKey, attKey, _, _ := otpKeys(in.Phone)
 
-	stored, err := rdb.Get(ctx, codeKey).Bytes()
-	if errors.Is(err, redis.Nil) {
-		return nil, errs.BadRequest("OTP_EXPIRED", "OTP expired. Request a new one")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read otp: %w", err)
-	}
-
-	attempts, err := rdb.Incr(ctx, attKey).Result()
-	if err != nil {
-		return nil, fmt.Errorf("count otp attempts: %w", err)
-	}
-	rdb.Expire(ctx, attKey, otpTTL)
-	if attempts > otpMaxAttempts {
-		rdb.Del(ctx, codeKey, attKey)
-		return nil, errs.NewTooManyRequestsError("Too many wrong attempts. Request a new OTP")
-	}
-	if !hmac.Equal(stored, a.otpHash(in.Phone, in.Code)) {
-		return nil, errs.BadRequest("OTP_INVALID", "Incorrect OTP")
+	if err := a.checkOTP(ctx, in.Phone, in.Code); err != nil {
+		return nil, err
 	}
 
 	user, err := a.users.FindByPhone(ctx, in.Phone)
@@ -195,8 +208,9 @@ func (a *AuthService) VerifyOTP(ctx context.Context, in VerifyOTPInput) (*LoginR
 		}
 	case err != nil:
 		return nil, err
-	case user.ConsentVersion == nil:
-		// Created by staff for a phone/WhatsApp order: consent is still owed on first own login.
+	case user.ConsentVersion == nil || *user.ConsentVersion != ConsentVersion:
+		// Created by staff for a phone/WhatsApp order (consent still owed on first own login), or the
+		// privacy notice changed since they agreed: ask again, as with a new account.
 		if !in.Consent {
 			return nil, errs.BadRequest("CONSENT_REQUIRED", "Please accept the terms and privacy policy to continue")
 		}
@@ -405,4 +419,51 @@ func (a *AuthService) startSession(ctx context.Context, user *model.User, mfa bo
 func hashToken(t string) []byte {
 	h := sha256.Sum256([]byte(t))
 	return h[:]
+}
+
+// DeleteAccount erases a customer's account once they confirm with an OTP sent to their phone.
+// It is refused while an order or return is still open, and for staff (a super admin removes those).
+// ponytail: access tokens already issued stay valid until they expire (15 min); the client drops them.
+func (a *AuthService) DeleteAccount(ctx context.Context, userID uuid.UUID, code string) error {
+	var phone string
+	err := pgx.BeginFunc(ctx, a.server.DB.Pool, func(tx pgx.Tx) error {
+		users := a.users.WithTx(tx)
+		// The lock also waits out an order being placed for this customer.
+		user, err := users.Lock(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if model.IsStaff(user.Role) {
+			return errs.NewForbiddenError("Staff accounts are closed by a super admin", true)
+		}
+		open, err := users.HasOpenOrders(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if open {
+			return errs.NewConflictError("OPEN_ORDERS",
+				"You have an order or return in progress. You can delete your account once it is complete")
+		}
+		if err := a.checkOTP(ctx, user.Phone, code); err != nil {
+			return err
+		}
+		products, err := users.Anonymize(ctx, userID)
+		if err != nil {
+			return err
+		}
+		reviews := a.reviews.WithTx(tx)
+		for _, id := range products {
+			if err := reviews.Rerate(ctx, id); err != nil {
+				return err
+			}
+		}
+		phone = user.Phone
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	codeKey, attKey, _, _ := otpKeys(phone)
+	a.server.Redis.Del(ctx, codeKey, attKey)
+	return nil
 }
